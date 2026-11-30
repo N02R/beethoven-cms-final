@@ -26,7 +26,9 @@ class SettingsController
     {
         $this->checkAdminAuth();
 
-        header('Content-Type: application/json; charset=utf-8');
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+        }
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             http_response_code(405);
@@ -55,8 +57,14 @@ class SettingsController
             exit;
         }
 
-        $rootPath = realpath(__DIR__ . '/../../../');
-        $uploadDir = $rootPath . '/public/assets/uploads/';
+        $resolvedRoot = realpath(__DIR__ . '/../../../');
+        $rootPath     = ($resolvedRoot !== false) ? $resolvedRoot : dirname(__DIR__, 3);
+        $uploadDir    = $rootPath . '/public/assets/uploads/';
+
+        if (!is_dir($uploadDir)) {
+            @mkdir($uploadDir, 0775, true);
+        }
+
         $imageUploader = new ImageUploader($uploadDir);
 
         try {
@@ -116,7 +124,7 @@ class SettingsController
                 if (is_array($rawLangs)) {
                     foreach ($rawLangs as $item) {
                         if (!is_array($item)) continue;
-                        $code = strtolower(preg_replace('/[^a-zA-Z_-]/', '', trim((string)($item['code'] ?? ''))));
+                        $code = strtolower((string)preg_replace('/[^a-zA-Z_-]/', '', trim((string)($item['code'] ?? ''))));
                         $name = trim((string)($item['name'] ?? ''));
                         if ($code !== '' && $name !== '') {
                             $cleanLangs[] = [
@@ -128,10 +136,10 @@ class SettingsController
                     }
                 }
 
-                $jsonVal = json_encode($cleanLangs, JSON_UNESCAPED_UNICODE);
+                $jsonVal = (string)json_encode($cleanLangs, JSON_UNESCAPED_UNICODE);
                 $stmt->execute(['k' => 'languages', 'v' => $jsonVal, 'v_update' => $jsonVal]);
             } elseif ($action === 'update_announcement') {
-                $requestedLang = (string)($_POST['announcement_lang'] ?? $_SESSION['site_lang'] ?? 'de');
+                $requestedLang = strtolower(trim((string)($_POST['announcement_lang'] ?? $_SESSION['site_lang'] ?? 'de')));
                 $targetLang = in_array($requestedLang, self::SUPPORTED_LANGS, true) ? $requestedLang : 'de';
 
                 $rawAnnouncementSetting = $currentSettings['announcement'] ?? '';
@@ -147,22 +155,22 @@ class SettingsController
                 }
 
                 $oldAdImage = (string)($announcements[$targetLang]['image_path'] ?? ($_POST['old_ad_image'] ?? 'assets/img/default-ad.png'));
-                
-                if (isset($_FILES['ad_image']) && $_FILES['ad_image']['error'] === UPLOAD_ERR_OK) {
+
+                if (isset($_FILES['ad_image']) && (int)($_FILES['ad_image']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
                     if (str_starts_with($oldAdImage, 'assets/uploads/')) {
                         $this->deleteOldImageFile($rootPath, $oldAdImage);
                     }
 
-                    $filename = $imageUploader->processAndUploadFile($_FILES['ad_image']['tmp_name']);
+                    $filename = $imageUploader->processAndUploadFile((string)$_FILES['ad_image']['tmp_name']);
                     $adImage = 'assets/uploads/' . $filename;
                 } else {
                     $adImage = $oldAdImage;
                 }
 
-                $status    = in_array($_POST['status'] ?? '', ['Draft', 'Published'], true) ? $_POST['status'] : 'Draft';
-                $type      = in_array($_POST['type'] ?? '', ['text', 'image'], true) ? $_POST['type'] : 'text';
-                $bgColor   = preg_match('/^#[0-9a-fA-F]{6}$/', (string)($_POST['bg_color'] ?? '')) ? $_POST['bg_color'] : '#f1f5f9';
-                $txtColor  = preg_match('/^#[0-9a-fA-F]{6}$/', (string)($_POST['text_color'] ?? '')) ? $_POST['text_color'] : '#1e293b';
+                $status    = in_array((string)($_POST['status'] ?? ''), ['Draft', 'Published'], true) ? (string)$_POST['status'] : 'Draft';
+                $type      = in_array((string)($_POST['type'] ?? ''), ['text', 'image'], true) ? (string)$_POST['type'] : 'text';
+                $bgColor   = preg_match('/^#[0-9a-fA-F]{6}$/', (string)($_POST['bg_color'] ?? '')) ? (string)$_POST['bg_color'] : '#f1f5f9';
+                $txtColor  = preg_match('/^#[0-9a-fA-F]{6}$/', (string)($_POST['text_color'] ?? '')) ? (string)$_POST['text_color'] : '#1e293b';
                 $fontSize  = max(10, min(48, (int)($_POST['font_size'] ?? 16)));
                 $startDate = trim((string)($_POST['start_date'] ?? ''));
                 $endDate   = trim((string)($_POST['end_date'] ?? ''));
@@ -194,7 +202,7 @@ class SettingsController
                     }
                 }
 
-                $jsonVal = json_encode($announcements, JSON_UNESCAPED_UNICODE);
+                $jsonVal = (string)json_encode($announcements, JSON_UNESCAPED_UNICODE);
                 $stmt->execute(['k' => 'announcement', 'v' => $jsonVal, 'v_update' => $jsonVal]);
             } else {
                 $pdo->rollBack();
@@ -241,27 +249,37 @@ class SettingsController
 
     private function checkAdminAuth(): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
+        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
             session_start();
         }
 
         $isLoggedIn = !empty($_SESSION['is_logged_in']) && $_SESSION['is_logged_in'] === true;
-        $role       = $_SESSION['role'] ?? '';
+        $role       = (string)($_SESSION['role'] ?? '');
         $hasRole    = in_array($role, ['admin', 'super_admin'], true);
 
-        $currentAgentHash = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? '');
-        $lastActivity     = (int)($_SESSION['LAST_ACTIVITY'] ?? time());
-        $sessionValid     = (empty($_SESSION['user_agent_hash']) || hash_equals($_SESSION['user_agent_hash'], $currentAgentHash))
-                            && (time() - $lastActivity <= self::SESSION_IDLE_TIMEOUT);
+        $currentAgentHash = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+        $lastActivity     = (int)($_SESSION['LAST_ACTIVITY'] ?? 0);
+        $agentValid       = empty($_SESSION['user_agent_hash']) || hash_equals((string)$_SESSION['user_agent_hash'], $currentAgentHash);
+        $idleValid        = ($lastActivity <= 0) || ((time() - $lastActivity) <= self::SESSION_IDLE_TIMEOUT);
+        $sessionValid     = $agentValid && $idleValid;
 
         if (!$isLoggedIn || !$hasRole || !$sessionValid) {
+            if (!$agentValid || !$idleValid) {
+                $_SESSION['is_logged_in'] = false;
+                unset($_SESSION['role'], $_SESSION['admin_id'], $_SESSION['admin_name'], $_SESSION['LAST_ACTIVITY'], $_SESSION['user_agent_hash']);
+            }
+
             if ($this->isJsonRequest()) {
                 http_response_code(401);
-                header('Content-Type: application/json; charset=utf-8');
+                if (!headers_sent()) {
+                    header('Content-Type: application/json; charset=utf-8');
+                }
                 echo json_encode(['success' => false, 'message' => 'غير مصرح بالوصول أو انتهت الجلسة.', 'error' => 'Unauthorized'], JSON_UNESCAPED_UNICODE);
                 exit;
             }
-            header('Location: /admin/login');
+            if (!headers_sent()) {
+                header('Location: /admin/login');
+            }
             exit;
         }
 
@@ -270,7 +288,7 @@ class SettingsController
 
     private function isJsonRequest(): bool
     {
-        return (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
-               || (isset($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json'));
+        return (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower((string)$_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+               || (isset($_SERVER['HTTP_ACCEPT']) && str_contains((string)$_SERVER['HTTP_ACCEPT'], 'application/json'));
     }
 }

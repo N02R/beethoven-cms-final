@@ -32,7 +32,10 @@ class JobController
         // 3. جلب بيانات الهيدر والفوتر ودمجها مع بيانات قسم التوظيف
         $globalData = SiteModel::getGlobalData();
         $jobData    = class_exists(JobModel::class) ? JobModel::getJobData($current_lang) : [];
-        $data       = array_merge($globalData, is_array($jobData) ? $jobData : []);
+        $data       = array_merge(
+            is_array($globalData) ? $globalData : [],
+            is_array($jobData) ? $jobData : []
+        );
         $currentSettings = $data;
 
         // 4. التحقق الصارم من صلاحية المشرف وحماية الجلسة
@@ -41,12 +44,14 @@ class JobController
 
         $data['is_admin']     = $is_admin;
         $data['is_logged_in'] = $is_logged_in;
-        $data['admin_name']   = $_SESSION['admin_name'] ?? 'Admin';
+        $data['admin_name']   = (string)($_SESSION['admin_name'] ?? 'Admin');
         $data['current_lang'] = $current_lang;
         $data['current_dir']  = $current_dir;
 
         $path_prefix = '/';
         $page_css    = ['/assets/css/style.css', '/assets/css/education.css', '/assets/css/job.css'];
+
+        extract($data, EXTR_SKIP);
 
         // 5. عرض الهيدر، صفحة التوظيف، والفوتر بالترتيب القياسي
         $viewsRoot = __DIR__ . '/../Views';
@@ -121,19 +126,23 @@ class JobController
 
         $lastActivity = (int)($_SESSION['LAST_ACTIVITY'] ?? 0);
         if ($lastActivity > 0 && (time() - $lastActivity) > self::SESSION_TIMEOUT) {
-            $_SESSION['is_logged_in'] = false;
-            unset($_SESSION['role'], $_SESSION['admin_id'], $_SESSION['admin_name']);
+            $this->clearAdminSession();
             return false;
         }
 
-        $currentAgentHash = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? '');
+        $currentAgentHash = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
         if (!empty($_SESSION['user_agent_hash']) && !hash_equals((string)$_SESSION['user_agent_hash'], $currentAgentHash)) {
-            $_SESSION['is_logged_in'] = false;
-            unset($_SESSION['role'], $_SESSION['admin_id'], $_SESSION['admin_name']);
+            $this->clearAdminSession();
             return false;
         }
 
         $_SESSION['LAST_ACTIVITY'] = time();
         return true;
+    }
+
+    private function clearAdminSession(): void
+    {
+        $_SESSION['is_logged_in'] = false;
+        unset($_SESSION['role'], $_SESSION['admin_id'], $_SESSION['admin_name'], $_SESSION['LAST_ACTIVITY'], $_SESSION['user_agent_hash']);
     }
 }

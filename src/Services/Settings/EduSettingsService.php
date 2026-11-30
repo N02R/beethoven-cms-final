@@ -5,10 +5,38 @@ namespace App\Services\Settings;
 
 use App\Services\ImageUploader;
 use PDO;
+use Throwable;
 
 class EduSettingsService
 {
     private const SUPPORTED_LANGS = ['de', 'en', 'ar'];
+    private const DEFAULT_HERO_IMG = 'assets/img/education/eduhero.png';
+
+    /**
+     * خريطة ربط مفاتيح الصفحات في جدول pages بـ slugs وعناوين الخدمات في edu_services / job_services
+     */
+    private const PAGE_SERVICE_SLUGS = [
+        'arrival_page'             => ['arrival', 'ankunft', 'flughafen', 'استقبال', 'وصول'],
+        'bachelor_package_page'    => ['bachelor', 'bachelor-package', 'بكالوريوس'],
+        'check_page'               => ['check', 'zeugnis', 'شهادت', 'تحقق'],
+        'courses_page'             => ['courses', 'vorbereitung', 'تحضيرية'],
+        'coverletter_page'         => ['coverletter', 'anschreiben', 'خطاب الطلب', 'طلب'],
+        'cv_page'                  => ['cv', 'lebenslauf', 'السيرة الذاتية'],
+        'englishlang_page'         => ['englishlang', 'english', 'الإنجليزية'],
+        'financial_page'           => ['financial', 'finanzierung', 'الضمانات المالية', 'المغلق'],
+        'foundation_page'          => ['foundation', 'studienkolleg', 'التأسيسية'],
+        'general_page'             => ['general', 'visa', 'visum', 'التأشيرة'],
+        'germanlang_page'          => ['germanlang', 'german', 'الألمانية'],
+        'health_page'              => ['health', 'krankenversicherung', 'التأمين الصحي'],
+        'living_page'              => ['living', 'lebenshaltungskosten', 'المعيشة'],
+        'medical_packages_page'    => ['medical', 'medizin', 'الطبي'],
+        'job_agreements_page'      => ['job-agreements', 'agreements', 'اتفاقيات'],
+        'medical_specialties_page' => ['medical-specialties', 'specialties', 'التخصصات الطبية'],
+        'motivation_page'          => ['motivitionletter', 'motivationletter', 'motivationsschreiben', 'الدافع'],
+        'offers_page'              => ['offers', 'angebote', 'العروض'],
+        'pricelist_page'           => ['services-cost', 'pricelist', 'preisliste', 'الأسعار'],
+        'vocational_page'          => ['vocational', 'ausbildung', 'المهني'],
+    ];
 
     private string $rootPath;
     private ImageUploader $imageUploader;
@@ -27,6 +55,7 @@ class EduSettingsService
         $allowedActions = [
             'update_edu_hero',
             'update_edu_why',
+            'update_edu_programs',
             'update_edu_timeline',
             'update_edu_services',
         ];
@@ -38,7 +67,7 @@ class EduSettingsService
         $this->filesToDelete = [];
         $targetLang = $this->resolveTargetLang(['targetLang', 'edu_lang', 'lang']);
 
-        // 1. تحديث هيرو التعليم العالي (Edu Hero) مع توحيد الصورة المشتركة عبر اللغات
+        // 1. تحديث هيرو التعليم والدراسة (Edu Hero) متعدد اللغات مع توحيد shared_img
         if ($action === 'update_edu_hero') {
             $allLangs = $this->fetchSetting($pdo, 'edu_hero', $currentSettings);
             $currentLangData = is_array($allLangs[$targetLang] ?? null)
@@ -49,13 +78,19 @@ class EduSettingsService
                 ? $_POST['edu_hero'][$targetLang]
                 : (is_array($_POST['edu_hero'] ?? null) ? $_POST['edu_hero'] : $_POST);
 
-            $dbOldImg        = (string)($allLangs['shared_img'] ?? ($currentLangData['img'] ?? 'assets/img/education/hero.jpg'));
+            $existingSharedImg = $this->sanitizeImagePath((string)($allLangs['shared_img'] ?? ''));
+            $currentLangImg = $this->sanitizeImagePath((string)($currentLangData['img'] ?? ''));
+            $dbOldImg = $existingSharedImg !== ''
+                ? $existingSharedImg
+                : ($currentLangImg !== '' ? $currentLangImg : self::DEFAULT_HERO_IMG);
+
             $submittedOldImg = (string)($postedHero['old_img'] ?? ($_POST['old_edu_hero_img'] ?? $dbOldImg));
-            $heroImg         = $this->handleImageField('edu_hero_img', $submittedOldImg, $dbOldImg);
+            $heroImg = $this->handleImageField('edu_hero_img', $submittedOldImg, $dbOldImg);
             if ($heroImg === '') {
-                $heroImg = 'assets/img/education/hero.jpg';
+                $heroImg = self::DEFAULT_HERO_IMG;
             }
 
+            $allLangs['shared_img'] = $heroImg;
             $allLangs[$targetLang] = [
                 'title'    => trim((string)($postedHero['title'] ?? ($postedHero['edu_hero_title'] ?? ($currentLangData['title'] ?? '')))),
                 'desc'     => trim((string)($postedHero['desc'] ?? ($postedHero['edu_hero_desc'] ?? ($currentLangData['desc'] ?? '')))),
@@ -63,13 +98,21 @@ class EduSettingsService
                 'btn_url'  => $this->sanitizeLinkUrl((string)($postedHero['btn_url'] ?? ($postedHero['edu_hero_btn_url'] ?? ($currentLangData['btn_url'] ?? '#')))),
                 'img'      => $heroImg,
             ];
-            $allLangs['shared_img'] = $heroImg;
-            $this->propagateSharedSingleImage($allLangs, 'img', $heroImg, $targetLang);
 
+            foreach (self::SUPPORTED_LANGS as $langCode) {
+                if ($langCode !== $targetLang) {
+                    if (!isset($allLangs[$langCode]) || !is_array($allLangs[$langCode])) {
+                        $allLangs[$langCode] = [];
+                    }
+                    $allLangs[$langCode]['img'] = $heroImg;
+                }
+            }
+
+            $this->queueOrphanedSingleImageForDeletion($allLangs, 'img');
             $this->saveSetting($pdo, 'edu_hero', $allLangs);
         }
 
-        // 2. تحديث لماذا الدراسة في ألمانيا (Edu Why) مع توحيد صور العناصر عبر اللغات
+        // 2. تحديث لماذا الدراسة في ألمانيا (Edu Why) متعدد اللغات مع توحيد shared_items_img
         elseif ($action === 'update_edu_why') {
             $allLangs = $this->fetchSetting($pdo, 'edu_why', $currentSettings);
             $currentLangData = is_array($allLangs[$targetLang] ?? null)
@@ -79,7 +122,7 @@ class EduSettingsService
             $existingTitle = (string)($currentLangData['title'] ?? '');
             $existingDesc  = (string)($currentLangData['desc'] ?? '');
             $existingItems = is_array($currentLangData['items'] ?? null) ? $currentLangData['items'] : [];
-            $sharedImgs    = is_array($allLangs['shared_items_img'] ?? null) ? $allLangs['shared_items_img'] : [];
+            $existingSharedImgs = is_array($allLangs['shared_items_img'] ?? null) ? $allLangs['shared_items_img'] : [];
 
             $postedWhy = is_array($_POST['edu_why'][$targetLang] ?? null)
                 ? $_POST['edu_why'][$targetLang]
@@ -90,43 +133,112 @@ class EduSettingsService
                 ? trim((string)$postedWhy['desc'])
                 : trim((string)($postedWhy['edu_why_desc'] ?? $existingDesc));
 
-            $rawItems      = $postedWhy['items'] ?? [];
-            $finalItems    = [];
-            $newSharedImgs = [];
+            $rawItems = $postedWhy['items'] ?? [];
+            $finalItems = [];
+            $sharedItemsImg = [];
 
             if (is_array($rawItems)) {
-                $rowPos = 0;
-                foreach ($rawItems as $index => $item) {
+                $idxCounter = 0;
+                foreach ($rawItems as $item) {
                     if (!is_array($item)) {
                         continue;
                     }
-                    $dbOldImg = (string)($sharedImgs[$rowPos] ?? ($sharedImgs[$index] ?? ($existingItems[$index]['img'] ?? '')));
+                    $dbOldImg = $this->sanitizeImagePath((string)(
+                        $existingSharedImgs[$idxCounter]
+                        ?? ($existingItems[$idxCounter]['img'] ?? '')
+                    ));
                     $oldImg   = (string)($item['img'] ?? ($item['old_img'] ?? $dbOldImg));
-                    $img      = $this->handleImageField('edu_why_img_' . $index, $oldImg, $dbOldImg);
+                    $img      = $this->handleImageField('edu_why_img_' . $idxCounter, $oldImg, $dbOldImg);
 
+                    $sharedItemsImg[$idxCounter] = $img;
                     $finalItems[] = [
                         'title' => trim((string)($item['title'] ?? '')),
                         'desc'  => trim((string)($item['desc'] ?? '')),
                         'img'   => $img,
                     ];
-                    $newSharedImgs[] = $img;
-                    $rowPos++;
+                    $idxCounter++;
                 }
             }
 
+            $allLangs['shared_items_img'] = $sharedItemsImg;
             $allLangs[$targetLang] = [
                 'title' => $eduWhyTitle,
                 'desc'  => $eduWhyDesc,
                 'items' => $finalItems,
             ];
-            $allLangs['shared_items_img'] = $newSharedImgs;
-            $this->propagateSharedListImages($allLangs, 'items', 'img', $newSharedImgs, $targetLang, ['title' => '', 'desc' => '']);
 
-            $this->queueOrphanedImagesForDeletion($existingItems, $finalItems, 'img', $allLangs, 'items');
+            $this->syncSharedArrayToOtherLangs($allLangs, $targetLang, 'items', 'img', $sharedItemsImg);
+            $this->queueOrphanedListImagesForDeletion($allLangs, 'items', 'img', $sharedItemsImg);
             $this->saveSetting($pdo, 'edu_why', $allLangs);
         }
 
-        // 3. تحديث خطوات الرحلة والخط الزمني (Edu Timeline) مع توحيد أيقونات الخطوات عبر اللغات
+        // 3. تحديث برامج الدراسة في ألمانيا (Edu Programs) متعدد اللغات مع توحيد shared_items_img
+        elseif ($action === 'update_edu_programs') {
+            $allLangs = $this->fetchSetting($pdo, 'edu_programs', $currentSettings);
+            $currentLangData = is_array($allLangs[$targetLang] ?? null)
+                ? $allLangs[$targetLang]
+                : (is_array($allLangs['de'] ?? null) ? $allLangs['de'] : []);
+
+            $existingTitle = (string)($currentLangData['title'] ?? '');
+            $existingDesc  = (string)($currentLangData['desc'] ?? '');
+            $existingItems = is_array($currentLangData['items'] ?? null) ? $currentLangData['items'] : [];
+            $existingSharedImgs = is_array($allLangs['shared_items_img'] ?? null) ? $allLangs['shared_items_img'] : [];
+
+            $postedPrograms = is_array($_POST['edu_programs'][$targetLang] ?? null)
+                ? $_POST['edu_programs'][$targetLang]
+                : (is_array($_POST['edu_programs'] ?? null) ? $_POST['edu_programs'] : $_POST);
+
+            $eduProgTitle = trim((string)($postedPrograms['title'] ?? ($postedPrograms['edu_program_title'] ?? $existingTitle)));
+            $eduProgDesc  = isset($postedPrograms['desc'])
+                ? trim((string)$postedPrograms['desc'])
+                : trim((string)($postedPrograms['edu_program_desc'] ?? $existingDesc));
+
+            $rawPrograms = $postedPrograms['items'] ?? ($postedPrograms['programs'] ?? []);
+            $finalPrograms = [];
+            $sharedItemsImg = [];
+
+            if (is_array($rawPrograms)) {
+                $idxCounter = 0;
+                foreach ($rawPrograms as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $dbOldImg = $this->sanitizeImagePath((string)(
+                        $existingSharedImgs[$idxCounter]
+                        ?? ($existingItems[$idxCounter]['img'] ?? '')
+                    ));
+                    $oldImg   = (string)($item['img'] ?? ($item['old_img'] ?? $dbOldImg));
+                    $img      = $this->handleImageField('edu_prog_img_' . $idxCounter, $oldImg, $dbOldImg);
+
+                    $isDarkVal = $item['is_dark'] ?? false;
+                    $isDark = ($isDarkVal === true || $isDarkVal === '1' || $isDarkVal === 1 || $isDarkVal === 'on');
+
+                    $sharedItemsImg[$idxCounter] = $img;
+                    $finalPrograms[] = [
+                        'title'    => trim((string)($item['title'] ?? '')),
+                        'desc'     => trim((string)($item['desc'] ?? '')),
+                        'btn_text' => trim((string)($item['btn_text'] ?? '')),
+                        'btn_url'  => $this->sanitizeLinkUrl((string)($item['btn_url'] ?? '#')),
+                        'is_dark'  => $isDark,
+                        'img'      => $img,
+                    ];
+                    $idxCounter++;
+                }
+            }
+
+            $allLangs['shared_items_img'] = $sharedItemsImg;
+            $allLangs[$targetLang] = [
+                'title' => $eduProgTitle,
+                'desc'  => $eduProgDesc,
+                'items' => $finalPrograms,
+            ];
+
+            $this->syncSharedArrayToOtherLangs($allLangs, $targetLang, 'items', 'img', $sharedItemsImg);
+            $this->queueOrphanedListImagesForDeletion($allLangs, 'items', 'img', $sharedItemsImg);
+            $this->saveSetting($pdo, 'edu_programs', $allLangs);
+        }
+
+        // 4. تحديث خطوات ومسار الدراسة (Edu Timeline) متعدد اللغات مع توحيد shared_steps_img
         elseif ($action === 'update_edu_timeline') {
             $allLangs = $this->fetchSetting($pdo, 'edu_timeline', $currentSettings);
             $currentLangData = is_array($allLangs[$targetLang] ?? null)
@@ -138,9 +250,7 @@ class EduSettingsService
             $existingItems = is_array($currentLangData['steps'] ?? null)
                 ? $currentLangData['steps']
                 : (is_array($currentLangData['items'] ?? null) ? $currentLangData['items'] : []);
-            $sharedStepImgs = is_array($allLangs['shared_steps_img'] ?? null)
-                ? $allLangs['shared_steps_img']
-                : (is_array($allLangs['shared_items_img'] ?? null) ? $allLangs['shared_items_img'] : []);
+            $existingSharedImgs = is_array($allLangs['shared_steps_img'] ?? null) ? $allLangs['shared_steps_img'] : [];
 
             $postedTimeline = is_array($_POST['edu_timeline'][$targetLang] ?? null)
                 ? $_POST['edu_timeline'][$targetLang]
@@ -151,44 +261,53 @@ class EduSettingsService
                 ? trim((string)$postedTimeline['desc'])
                 : trim((string)($postedTimeline['edu_timeline_desc'] ?? $existingDesc));
 
-            $rawSteps      = $postedTimeline['steps'] ?? ($postedTimeline['items'] ?? []);
-            $finalSteps    = [];
-            $newSharedImgs = [];
+            $rawSteps = $postedTimeline['steps'] ?? ($postedTimeline['items'] ?? []);
+            $finalSteps = [];
 
             if (is_array($rawSteps)) {
-                $rowPos = 0;
-                foreach ($rawSteps as $index => $item) {
+                $idxCounter = 0;
+                foreach ($rawSteps as $item) {
                     if (!is_array($item)) {
                         continue;
                     }
-                    $dbOldIcon = (string)($sharedStepImgs[$rowPos] ?? ($sharedStepImgs[$index] ?? ($existingItems[$index]['icon'] ?? '')));
+                    $dbOldIcon = $this->sanitizeImagePath((string)(
+                        $existingSharedImgs[$idxCounter]
+                        ?? ($existingItems[$idxCounter]['icon'] ?? '')
+                    ));
                     $oldIcon   = (string)($item['icon'] ?? ($item['old_icon'] ?? $dbOldIcon));
-                    $icon      = $this->handleImageField('edu_timeline_icon_' . $index, $oldIcon, $dbOldIcon);
+                    $icon      = $this->handleImageField('edu_steps_icon_' . $idxCounter, $oldIcon, $dbOldIcon);
 
                     $finalSteps[] = [
                         'title'    => trim((string)($item['title'] ?? '')),
                         'subtitle' => trim((string)($item['subtitle'] ?? '')),
                         'desc'     => trim((string)($item['desc'] ?? '')),
+                        'order'    => (int)($item['order'] ?? $idxCounter),
                         'icon'     => $icon,
                     ];
-                    $newSharedImgs[] = $icon;
-                    $rowPos++;
+                    $idxCounter++;
                 }
+
+                usort($finalSteps, static fn(array $a, array $b): int => $a['order'] <=> $b['order']);
             }
 
+            $sharedStepsImg = [];
+            foreach ($finalSteps as $sIdx => $stepRow) {
+                $sharedStepsImg[$sIdx] = (string)($stepRow['icon'] ?? '');
+            }
+
+            $allLangs['shared_steps_img'] = $sharedStepsImg;
             $allLangs[$targetLang] = [
                 'title' => $eduTimelineTitle,
                 'desc'  => $eduTimelineDesc,
                 'steps' => $finalSteps,
             ];
-            $allLangs['shared_steps_img'] = $newSharedImgs;
-            $this->propagateSharedListImages($allLangs, 'steps', 'icon', $newSharedImgs, $targetLang, ['title' => '', 'subtitle' => '', 'desc' => '']);
 
-            $this->queueOrphanedImagesForDeletion($existingItems, $finalSteps, 'icon', $allLangs, 'steps');
+            $this->syncSharedArrayToOtherLangs($allLangs, $targetLang, 'steps', 'icon', $sharedStepsImg);
+            $this->queueOrphanedListImagesForDeletion($allLangs, 'steps', 'icon', $sharedStepsImg);
             $this->saveSetting($pdo, 'edu_timeline', $allLangs);
         }
 
-        // 4. تحديث خدمات التعليم (Edu Services) مع توحيد صور الخدمات عبر اللغات
+        // 5. تحديث كروت الخدمات التعليمية (Edu Services) متعدد اللغات مع توحيد shared_items_img ومزامنة صفحات الخدمات الداخلية
         elseif ($action === 'update_edu_services') {
             $allLangs = $this->fetchSetting($pdo, 'edu_services', $currentSettings);
             $currentLangData = is_array($allLangs[$targetLang] ?? null)
@@ -198,7 +317,7 @@ class EduSettingsService
             $existingTitle = (string)($currentLangData['title'] ?? ($currentLangData['section_title'] ?? ''));
             $existingDesc  = (string)($currentLangData['desc'] ?? ($currentLangData['section_subtitle'] ?? ''));
             $existingItems = is_array($currentLangData['items'] ?? null) ? $currentLangData['items'] : [];
-            $sharedImgs    = is_array($allLangs['shared_items_img'] ?? null) ? $allLangs['shared_items_img'] : [];
+            $existingSharedImgs = is_array($allLangs['shared_items_img'] ?? null) ? $allLangs['shared_items_img'] : [];
 
             $postedServices = is_array($_POST['edu_services'][$targetLang] ?? null)
                 ? $_POST['edu_services'][$targetLang]
@@ -211,30 +330,34 @@ class EduSettingsService
                     ? trim((string)$postedServices['section_subtitle'])
                     : trim((string)($postedServices['edu_services_desc'] ?? $existingDesc)));
 
-            $rawItems      = $postedServices['items'] ?? [];
-            $finalItems    = [];
-            $newSharedImgs = [];
+            $rawItems = $postedServices['items'] ?? [];
+            $finalItems = [];
+            $sharedItemsImg = [];
 
             if (is_array($rawItems)) {
-                $rowPos = 0;
-                foreach ($rawItems as $index => $item) {
+                $idxCounter = 0;
+                foreach ($rawItems as $item) {
                     if (!is_array($item)) {
                         continue;
                     }
-                    $dbOldImg = (string)($sharedImgs[$rowPos] ?? ($sharedImgs[$index] ?? ($existingItems[$index]['img'] ?? '')));
+                    $dbOldImg = $this->sanitizeImagePath((string)(
+                        $existingSharedImgs[$idxCounter]
+                        ?? ($existingItems[$idxCounter]['img'] ?? '')
+                    ));
                     $oldImg   = (string)($item['img'] ?? ($item['old_img'] ?? $dbOldImg));
-                    $img      = $this->handleImageField('edu_service_img_' . $index, $oldImg, $dbOldImg);
+                    $img      = $this->handleImageField('edu_srv_img_' . $idxCounter, $oldImg, $dbOldImg);
 
+                    $sharedItemsImg[$idxCounter] = $img;
                     $finalItems[] = [
                         'title' => trim((string)($item['title'] ?? '')),
                         'url'   => $this->sanitizeLinkUrl((string)($item['url'] ?? '#')),
                         'img'   => $img,
                     ];
-                    $newSharedImgs[] = $img;
-                    $rowPos++;
+                    $idxCounter++;
                 }
             }
 
+            $allLangs['shared_items_img'] = $sharedItemsImg;
             $allLangs[$targetLang] = [
                 'title'            => $eduServicesTitle,
                 'desc'             => $eduServicesDesc,
@@ -242,103 +365,169 @@ class EduSettingsService
                 'section_subtitle' => $eduServicesDesc,
                 'items'            => $finalItems,
             ];
-            $allLangs['shared_items_img'] = $newSharedImgs;
-            $this->propagateSharedListImages($allLangs, 'items', 'img', $newSharedImgs, $targetLang, ['title' => '', 'url' => '#']);
 
-            $this->queueOrphanedImagesForDeletion($existingItems, $finalItems, 'img', $allLangs, 'items');
+            $this->syncSharedArrayToOtherLangs($allLangs, $targetLang, 'items', 'img', $sharedItemsImg);
+            $this->syncServiceHeroImageInPages($pdo, $finalItems, $sharedItemsImg);
+            $this->queueOrphanedListImagesForDeletion($allLangs, 'items', 'img', $sharedItemsImg);
             $this->saveSetting($pdo, 'edu_services', $allLangs);
         }
 
-        // تنفيذ الحذف الآمن للملفات القديمة فقط بعد نجاح التحديث في قاعدة البيانات
         $this->flushDeletedFiles();
 
         return true;
     }
 
-    private function propagateSharedSingleImage(array &$allLangs, string $field, string $imgPath, string $sourceLang): void
+    /**
+     * مزامنة صور البطاقات مع حقل hero_img في جدول pages للصفحات الداخلية المرتبطة
+     */
+    private function syncServiceHeroImageInPages(PDO $pdo, array $finalItems, array $sharedItemsImg): void
     {
-        if ($imgPath === '') {
-            return;
-        }
-        foreach (self::SUPPORTED_LANGS as $langKey) {
-            if ($langKey === $sourceLang || !isset($allLangs[$langKey]) || !is_array($allLangs[$langKey])) {
+        foreach ($finalItems as $idx => $item) {
+            if (!is_array($item)) {
                 continue;
             }
-            $allLangs[$langKey][$field] = $imgPath;
+            $imgPath = $this->sanitizeImagePath((string)($sharedItemsImg[$idx] ?? ($item['img'] ?? '')));
+            if ($imgPath === '') {
+                continue;
+            }
+
+            $haystack = strtolower(trim((string)($item['url'] ?? '') . ' ' . (string)($item['title'] ?? '')));
+            if ($haystack === '') {
+                continue;
+            }
+
+            foreach (self::PAGE_SERVICE_SLUGS as $pageKey => $keywords) {
+                $matched = false;
+                foreach ($keywords as $kw) {
+                    $needle = strtolower(trim((string)$kw));
+                    if ($needle !== '' && str_contains($haystack, $needle)) {
+                        $matched = true;
+                        break;
+                    }
+                }
+
+                if ($matched) {
+                    $this->updatePageHeroAcrossLangs($pdo, $pageKey, $imgPath);
+                }
+            }
         }
     }
 
-    private function propagateSharedListImages(
-        array &$allLangs,
-        string $listKey,
-        string $imgField,
-        array $sharedImgs,
-        string $sourceLang,
-        array $itemDefaults
-    ): void {
-        foreach (self::SUPPORTED_LANGS as $langKey) {
-            if ($langKey === $sourceLang || !isset($allLangs[$langKey]) || !is_array($allLangs[$langKey])) {
-                continue;
+    private function updatePageHeroAcrossLangs(PDO $pdo, string $pageKey, string $newHeroImg): void
+    {
+        try {
+            $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+            $stmt->execute(['k' => $pageKey]);
+            $raw = $stmt->fetchColumn();
+            if (!is_string($raw) || $raw === '') {
+                return;
             }
-            $otherItems = is_array($allLangs[$langKey][$listKey] ?? null) ? $allLangs[$langKey][$listKey] : [];
-            foreach ($sharedImgs as $idx => $imgPath) {
-                if ($imgPath === '') {
-                    continue;
-                }
-                if (!isset($otherItems[$idx]) || !is_array($otherItems[$idx])) {
-                    $otherItems[$idx] = array_merge($itemDefaults, [$imgField => $imgPath]);
-                } else {
-                    $otherItems[$idx][$imgField] = $imgPath;
-                }
-            }
-            $allLangs[$langKey][$listKey] = $otherItems;
-        }
-    }
 
-    private function queueOrphanedImagesForDeletion(
-        array $existingItems,
-        array $finalItems,
-        string $imageKey,
-        array $allLangs = [],
-        string $listKey = 'items'
-    ): void {
-        $retainedImages = [];
-        foreach ($finalItems as $item) {
-            if (is_array($item) && !empty($item[$imageKey])) {
-                $retainedImages[ltrim((string)$item[$imageKey], '/')] = true;
+            $decoded = json_decode($raw, true);
+            if (!is_array($decoded)) {
+                return;
             }
-        }
 
-        foreach (['shared_items_img', 'shared_steps_img'] as $sharedKey) {
-            if (is_array($allLangs[$sharedKey] ?? null)) {
-                foreach ($allLangs[$sharedKey] as $sImg) {
-                    if (is_string($sImg) && $sImg !== '') {
-                        $retainedImages[ltrim($sImg, '/')] = true;
+            $changed = false;
+            foreach (self::SUPPORTED_LANGS as $langCode) {
+                if (isset($decoded[$langCode]) && is_array($decoded[$langCode])) {
+                    if (($decoded[$langCode]['hero_img'] ?? '') !== $newHeroImg) {
+                        $decoded[$langCode]['hero_img'] = $newHeroImg;
+                        $changed = true;
                     }
                 }
             }
-        }
 
-        foreach (self::SUPPORTED_LANGS as $langKey) {
-            if (!is_array($allLangs[$langKey][$listKey] ?? null)) {
+            if ($changed) {
+                $jsonVal = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                $upd = $pdo->prepare('UPDATE pages SET page_data = :v WHERE page_key = :k');
+                $upd->execute(['v' => $jsonVal, 'k' => $pageKey]);
+            }
+        } catch (Throwable $e) {
+            error_log('EduSettingsService Page Hero Sync Error (' . $pageKey . '): ' . $e->getMessage());
+        }
+    }
+
+    private function syncSharedArrayToOtherLangs(
+        array &$allLangs,
+        string $targetLang,
+        string $listKey,
+        string $imgField,
+        array $sharedImgs
+    ): void {
+        foreach (self::SUPPORTED_LANGS as $langCode) {
+            if ($langCode === $targetLang || !isset($allLangs[$langCode]) || !is_array($allLangs[$langCode])) {
                 continue;
             }
-            foreach ($allLangs[$langKey][$listKey] as $langItem) {
-                if (is_array($langItem) && !empty($langItem[$imageKey])) {
-                    $retainedImages[ltrim((string)$langItem[$imageKey], '/')] = true;
+            if (!isset($allLangs[$langCode][$listKey]) || !is_array($allLangs[$langCode][$listKey])) {
+                continue;
+            }
+            foreach ($allLangs[$langCode][$listKey] as $idx => &$row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                if (array_key_exists($idx, $sharedImgs) && $sharedImgs[$idx] !== '') {
+                    $row[$imgField] = $sharedImgs[$idx];
+                }
+            }
+            unset($row);
+        }
+    }
+
+    private function queueOrphanedSingleImageForDeletion(array $allLangs, string $imgField): void
+    {
+        $retained = [];
+        $sharedVal = ltrim((string)($allLangs['shared_img'] ?? ''), '/');
+        if ($sharedVal !== '') {
+            $retained[$sharedVal] = true;
+        }
+        foreach (self::SUPPORTED_LANGS as $langCode) {
+            $val = ltrim((string)($allLangs[$langCode][$imgField] ?? ''), '/');
+            if ($val !== '') {
+                $retained[$val] = true;
+            }
+        }
+
+        $this->filesToDelete = array_values(array_filter(
+            array_unique($this->filesToDelete),
+            static fn(string $path): bool => !isset($retained[ltrim($path, '/')])
+        ));
+    }
+
+    private function queueOrphanedListImagesForDeletion(
+        array $allLangs,
+        string $listKey,
+        string $imgField,
+        array $sharedImgs
+    ): void {
+        $retained = [];
+        foreach ($sharedImgs as $imgPath) {
+            $clean = ltrim((string)$imgPath, '/');
+            if ($clean !== '') {
+                $retained[$clean] = true;
+            }
+        }
+
+        foreach (self::SUPPORTED_LANGS as $langCode) {
+            $list = $allLangs[$langCode][$listKey] ?? [];
+            if (!is_array($list)) {
+                continue;
+            }
+            foreach ($list as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $clean = ltrim((string)($row[$imgField] ?? ''), '/');
+                if ($clean !== '') {
+                    $retained[$clean] = true;
                 }
             }
         }
 
-        foreach ($existingItems as $oldItem) {
-            if (!is_array($oldItem) || empty($oldItem[$imageKey])) {
-                continue;
-            }
-            $oldPath = ltrim((string)$oldItem[$imageKey], '/');
-            if ($oldPath !== '' && str_starts_with($oldPath, 'assets/uploads/') && !isset($retainedImages[$oldPath])) {
-                $this->filesToDelete[] = $oldPath;
-            }
-        }
+        $this->filesToDelete = array_values(array_filter(
+            array_unique($this->filesToDelete),
+            static fn(string $path): bool => !isset($retained[ltrim($path, '/')])
+        ));
     }
 
     private function resolveTargetLang(array $postKeys): string
@@ -361,6 +550,12 @@ class EduSettingsService
         $stmtFetch = $pdo->prepare('SELECT setting_value FROM global_settings WHERE setting_key = :k LIMIT 1');
         $stmtFetch->execute(['k' => $key]);
         $dbRaw = $stmtFetch->fetchColumn();
+
+        if (!is_string($dbRaw) || $dbRaw === '') {
+            $stmtFallback = $pdo->prepare('SELECT setting_value FROM global_settings WHERE LOWER(setting_key) = LOWER(:k) LIMIT 1');
+            $stmtFallback->execute(['k' => $key]);
+            $dbRaw = $stmtFallback->fetchColumn();
+        }
 
         if (is_string($dbRaw) && $dbRaw !== '') {
             $decoded = json_decode($dbRaw, true);

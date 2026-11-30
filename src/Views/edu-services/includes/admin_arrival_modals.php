@@ -135,19 +135,25 @@ $fetchRawArrivalSetting = static function (string $pageKey) use ($current_lang):
         }
     } catch (\Throwable $e) {}
 
+    $rootHero = is_string($pageRawData['hero_img'] ?? null) ? trim((string)$pageRawData['hero_img']) : '';
+
     if (isset($pageRawData[$current_lang]) && is_array($pageRawData[$current_lang])) {
-        return $pageRawData[$current_lang];
+        $branch = $pageRawData[$current_lang];
+    } elseif (isset($pageRawData['de']) && is_array($pageRawData['de'])) {
+        $branch = $pageRawData['de'];
+    } elseif (isset($pageRawData['en']) && is_array($pageRawData['en'])) {
+        $branch = $pageRawData['en'];
+    } elseif (isset($pageRawData['ar']) && is_array($pageRawData['ar'])) {
+        $branch = $pageRawData['ar'];
+    } else {
+        $branch = $pageRawData;
     }
-    if (isset($pageRawData['de']) && is_array($pageRawData['de'])) {
-        return $pageRawData['de'];
+
+    if (empty($branch['hero_img']) && $rootHero !== '') {
+        $branch['hero_img'] = $rootHero;
     }
-    if (isset($pageRawData['en']) && is_array($pageRawData['en'])) {
-        return $pageRawData['en'];
-    }
-    if (isset($pageRawData['ar']) && is_array($pageRawData['ar'])) {
-        return $pageRawData['ar'];
-    }
-    return $pageRawData;
+
+    return $branch;
 };
 
 $curArrivalData = $fetchRawArrivalSetting('arrival_page');
@@ -402,53 +408,63 @@ const ARRIVAL_MODAL_TXT = <?php echo json_encode($mTxt, JSON_UNESCAPED_UNICODE);
 const ARRIVAL_ACTIVE_LANG = <?php echo json_encode($current_lang, JSON_UNESCAPED_UNICODE); ?>;
 const ARRIVAL_CSRF_TOKEN = <?php echo json_encode($activeCsrfToken, JSON_UNESCAPED_UNICODE); ?>;
 
-function removeRow(id) {
-    const el = document.getElementById(id);
-    if (el) el.remove();
+if (typeof window.removeRow !== 'function') {
+    window.removeRow = function(id) {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    };
 }
 
-function showNotification(message, type = 'success') {
-    const existingAlert = document.getElementById('customNotificationAlert');
-    if (existingAlert) existingAlert.remove();
+if (typeof window.showNotification !== 'function') {
+    window.showNotification = function(message, type = 'success', txtObj = null) {
+        const activeTxt = txtObj
+            || window.ARRIVAL_MODAL_TXT
+            || window.EDU_MODAL_TXT
+            || window.JOB_MODAL_TXT
+            || { success_title: 'OK', error_title: 'Error', warning_title: 'Notice' };
 
-    let bgClass = 'alert-success';
-    let icon = 'bi-check-circle-fill';
-    let title = ARRIVAL_MODAL_TXT.success_title;
+        const existingAlert = document.getElementById('customNotificationAlert');
+        if (existingAlert) existingAlert.remove();
 
-    if (type === 'danger') {
-        bgClass = 'alert-danger';
-        icon = 'bi-x-circle-fill';
-        title = ARRIVAL_MODAL_TXT.error_title;
-    } else if (type === 'warning') {
-        bgClass = 'alert-warning';
-        icon = 'bi-exclamation-triangle-fill';
-        title = ARRIVAL_MODAL_TXT.warning_title;
-    }
+        let bgClass = 'alert-success';
+        let icon = 'bi-check-circle-fill';
+        let title = activeTxt.success_title;
 
-    const alertDiv = document.createElement('div');
-    alertDiv.id = 'customNotificationAlert';
-    alertDiv.className = `alert ${bgClass} alert-dismissible fade show shadow-lg position-fixed`;
-    alertDiv.style.cssText = 'top: 30px; left: 50%; transform: translateX(-50%); z-index: 99999; min-width: 340px; border-radius: 12px; border: none;';
-    
-    alertDiv.innerHTML = `
-        <div class="d-flex align-items-center gap-2">
-            <i class="bi ${icon} fs-4"></i>
-            <div>
-                <strong>${title}</strong>
-                <div class="small">${message}</div>
-            </div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    `;
-
-    document.body.appendChild(alertDiv);
-
-    setTimeout(() => {
-        if (alertDiv) {
-            alertDiv.classList.remove('show');
-            setTimeout(() => alertDiv.remove(), 300);
+        if (type === 'danger') {
+            bgClass = 'alert-danger';
+            icon = 'bi-x-circle-fill';
+            title = activeTxt.error_title;
+        } else if (type === 'warning') {
+            bgClass = 'alert-warning';
+            icon = 'bi-exclamation-triangle-fill';
+            title = activeTxt.warning_title;
         }
-    }, 4000);
+
+        const alertDiv = document.createElement('div');
+        alertDiv.id = 'customNotificationAlert';
+        alertDiv.className = `alert ${bgClass} alert-dismissible fade show shadow-lg position-fixed`;
+        alertDiv.style.cssText = 'top: 30px; left: 50%; transform: translateX(-50%); z-index: 99999; min-width: 340px; border-radius: 12px; border: none;';
+        
+        alertDiv.innerHTML = `
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi ${icon} fs-4"></i>
+                <div>
+                    <strong>${title}</strong>
+                    <div class="small">${message}</div>
+                </div>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `;
+
+        document.body.appendChild(alertDiv);
+
+        setTimeout(() => {
+            if (alertDiv) {
+                alertDiv.classList.remove('show');
+                setTimeout(() => alertDiv.remove(), 300);
+            }
+        }, 4000);
+    };
 }
 
 function addArrivalTipRow() {
@@ -570,23 +586,23 @@ document.addEventListener('DOMContentLoaded', function() {
                 data = JSON.parse(rawText);
             } catch (parseErr) {
                 console.error('Raw Server Response:', rawText);
-                showNotification(ARRIVAL_MODAL_TXT.invalid_resp, 'danger');
+                window.showNotification(ARRIVAL_MODAL_TXT.invalid_resp, 'danger', ARRIVAL_MODAL_TXT);
                 form.dataset.submitting = 'false';
                 if (submitBtn) submitBtn.disabled = false;
                 return;
             }
 
             if (data.success || data.status === 'success') {
-                showNotification(ARRIVAL_MODAL_TXT.save_success, 'success');
+                window.showNotification(ARRIVAL_MODAL_TXT.save_success, 'success', ARRIVAL_MODAL_TXT);
                 setTimeout(() => window.location.reload(), 800);
             } else {
-                showNotification(ARRIVAL_MODAL_TXT.save_error + (data.message || ''), 'danger');
+                window.showNotification(ARRIVAL_MODAL_TXT.save_error + (data.message || ''), 'danger', ARRIVAL_MODAL_TXT);
                 form.dataset.submitting = 'false';
                 if (submitBtn) submitBtn.disabled = false;
             }
         } catch (err) {
             console.error('Fetch Error:', err);
-            showNotification(ARRIVAL_MODAL_TXT.network_error, 'danger');
+            window.showNotification(ARRIVAL_MODAL_TXT.network_error, 'danger', ARRIVAL_MODAL_TXT);
             form.dataset.submitting = 'false';
             if (submitBtn) submitBtn.disabled = false;
         }

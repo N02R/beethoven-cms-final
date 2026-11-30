@@ -5,11 +5,38 @@ namespace App\Services\Settings;
 
 use App\Services\ImageUploader;
 use PDO;
+use Throwable;
 
 class JobSettingsService
 {
     private const SUPPORTED_LANGS = ['de', 'en', 'ar'];
     private const DEFAULT_HERO_IMG = 'assets/img/job/jobhero.png';
+
+    /**
+     * خريطة ربط مفاتيح الصفحات في جدول pages بـ slugs وعناوين الخدمات في edu_services / job_services
+     */
+    private const PAGE_SERVICE_SLUGS = [
+        'arrival_page'             => ['arrival', 'ankunft', 'flughafen', 'استقبال', 'وصول'],
+        'bachelor_package_page'    => ['bachelor', 'bachelor-package', 'بكالوريوس'],
+        'check_page'               => ['check', 'zeugnis', 'شهادت', 'تحقق'],
+        'courses_page'             => ['courses', 'vorbereitung', 'تحضيرية'],
+        'coverletter_page'         => ['coverletter', 'anschreiben', 'خطاب الطلب', 'طلب'],
+        'cv_page'                  => ['cv', 'lebenslauf', 'السيرة الذاتية'],
+        'englishlang_page'         => ['englishlang', 'english', 'الإنجليزية'],
+        'financial_page'           => ['financial', 'finanzierung', 'الضمانات المالية', 'المغلق'],
+        'foundation_page'          => ['foundation', 'studienkolleg', 'التأسيسية'],
+        'general_page'             => ['general', 'visa', 'visum', 'التأشيرة'],
+        'germanlang_page'          => ['germanlang', 'german', 'الألمانية'],
+        'health_page'              => ['health', 'krankenversicherung', 'التأمين الصحي'],
+        'living_page'              => ['living', 'lebenshaltungskosten', 'المعيشة'],
+        'medical_packages_page'    => ['medical', 'medizin', 'الطبي'],
+        'job_agreements_page'      => ['job-agreements', 'agreements', 'اتفاقيات'],
+        'medical_specialties_page' => ['medical-specialties', 'specialties', 'التخصصات الطبية'],
+        'motivation_page'          => ['motivitionletter', 'motivationletter', 'motivationsschreiben', 'الدافع'],
+        'offers_page'              => ['offers', 'angebote', 'العروض'],
+        'pricelist_page'           => ['services-cost', 'pricelist', 'preisliste', 'الأسعار'],
+        'vocational_page'          => ['vocational', 'ausbildung', 'المهني'],
+    ];
 
     private string $rootPath;
     private ImageUploader $imageUploader;
@@ -72,7 +99,6 @@ class JobSettingsService
                 'img'      => $heroImg,
             ];
 
-            // توحيد حقل الصورة في بقية اللغات مع الحفاظ على نصوص كل لغة كما هي
             foreach (self::SUPPORTED_LANGS as $langCode) {
                 if ($langCode !== $targetLang) {
                     if (!isset($allLangs[$langCode]) || !is_array($allLangs[$langCode])) {
@@ -261,7 +287,6 @@ class JobSettingsService
                     $idxCounter++;
                 }
 
-                // فرز الخطوات تصاعدياً بعد ربط الملفات المرفوعة بفهارسها الصحيحة
                 usort($finalSteps, static fn(array $a, array $b): int => $a['order'] <=> $b['order']);
             }
 
@@ -282,7 +307,7 @@ class JobSettingsService
             $this->saveSetting($pdo, 'job_timeline', $allLangs);
         }
 
-        // 5. تحديث كروت الخدمات المهتمة (Job Services) متعدد اللغات مع توحيد shared_items_img
+        // 5. تحديث كروت الخدمات المهتمة (Job Services) متعدد اللغات مع توحيد shared_items_img ومزامنة صفحات الخدمات الداخلية
         elseif ($action === 'update_job_services') {
             $allLangs = $this->fetchSetting($pdo, 'job_services', $currentSettings);
             $currentLangData = is_array($allLangs[$targetLang] ?? null)
@@ -342,19 +367,87 @@ class JobSettingsService
             ];
 
             $this->syncSharedArrayToOtherLangs($allLangs, $targetLang, 'items', 'img', $sharedItemsImg);
+            $this->syncServiceHeroImageInPages($pdo, $finalItems, $sharedItemsImg);
             $this->queueOrphanedListImagesForDeletion($allLangs, 'items', 'img', $sharedItemsImg);
             $this->saveSetting($pdo, 'job_services', $allLangs);
         }
 
-        // تنفيذ الحذف الآمن للملفات القديمة فقط بعد نجاح التحديث في قاعدة البيانات
         $this->flushDeletedFiles();
 
         return true;
     }
 
     /**
-     * عكس الصور المشتركة على بقية اللغات في العناصر الموجودة بنفس الفهرس
+     * مزامنة صور البطاقات مع حقل hero_img في جدول pages للصفحات الداخلية المرتبطة
      */
+    private function syncServiceHeroImageInPages(PDO $pdo, array $finalItems, array $sharedItemsImg): void
+    {
+        foreach ($finalItems as $idx => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $imgPath = $this->sanitizeImagePath((string)($sharedItemsImg[$idx] ?? ($item['img'] ?? '')));
+            if ($imgPath === '') {
+                continue;
+            }
+
+            $haystack = strtolower(trim((string)($item['url'] ?? '') . ' ' . (string)($item['title'] ?? '')));
+            if ($haystack === '') {
+                continue;
+            }
+
+            foreach (self::PAGE_SERVICE_SLUGS as $pageKey => $keywords) {
+                $matched = false;
+                foreach ($keywords as $kw) {
+                    $needle = strtolower(trim((string)$kw));
+                    if ($needle !== '' && str_contains($haystack, $needle)) {
+                        $matched = true;
+                        break;
+                    }
+                }
+
+                if ($matched) {
+                    $this->updatePageHeroAcrossLangs($pdo, $pageKey, $imgPath);
+                }
+            }
+        }
+    }
+
+    private function updatePageHeroAcrossLangs(PDO $pdo, string $pageKey, string $newHeroImg): void
+    {
+        try {
+            $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+            $stmt->execute(['k' => $pageKey]);
+            $raw = $stmt->fetchColumn();
+            if (!is_string($raw) || $raw === '') {
+                return;
+            }
+
+            $decoded = json_decode($raw, true);
+            if (!is_array($decoded)) {
+                return;
+            }
+
+            $changed = false;
+            foreach (self::SUPPORTED_LANGS as $langCode) {
+                if (isset($decoded[$langCode]) && is_array($decoded[$langCode])) {
+                    if (($decoded[$langCode]['hero_img'] ?? '') !== $newHeroImg) {
+                        $decoded[$langCode]['hero_img'] = $newHeroImg;
+                        $changed = true;
+                    }
+                }
+            }
+
+            if ($changed) {
+                $jsonVal = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                $upd = $pdo->prepare('UPDATE pages SET page_data = :v WHERE page_key = :k');
+                $upd->execute(['v' => $jsonVal, 'k' => $pageKey]);
+            }
+        } catch (Throwable $e) {
+            error_log('JobSettingsService Page Hero Sync Error (' . $pageKey . '): ' . $e->getMessage());
+        }
+    }
+
     private function syncSharedArrayToOtherLangs(
         array &$allLangs,
         string $targetLang,
@@ -381,9 +474,6 @@ class JobSettingsService
         }
     }
 
-    /**
-     * جدولة حذف الصور الفردية غير المستخدمة في أي لغة أو في shared_img
-     */
     private function queueOrphanedSingleImageForDeletion(array $allLangs, string $imgField): void
     {
         $retained = [];
@@ -404,9 +494,6 @@ class JobSettingsService
         ));
     }
 
-    /**
-     * جدولة حذف صور القوائم التي لم تعد مستخدمة في أي لغة أو في المصفوفة المشتركة
-     */
     private function queueOrphanedListImagesForDeletion(
         array $allLangs,
         string $listKey,

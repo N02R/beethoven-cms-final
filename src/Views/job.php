@@ -139,7 +139,6 @@ $buildLocalizedUrl = function(?string $rawUrl, bool $isJobService = false, strin
     }
 
     if ($isJobService) {
-        // توحيد بادئات الخدمات القديمة أو الـ slug المباشر إلى services/{slug}
         $cleanPath = preg_replace('/^(job-services|edu-services|services)\//i', '', $cleanPath);
         $cleanPath = 'services/' . ltrim((string)$cleanPath, '/');
     }

@@ -6,13 +6,15 @@ namespace App\Models;
 use App\Config\Database;
 use PDO;
 
-class ArrivalModel {
+class ArrivalModel
+{
     private const SUPPORTED_LANGS = ['de', 'en', 'ar'];
 
     /**
      * جلب وتجهيز بيانات صفحة الاستقبال والوصول من جدول pages مترجمة حسب اللغة النشطة
      */
-    public static function getArrivalData(?string $lang = null): array {
+    public static function getArrivalData(?string $lang = null): array
+    {
         $candidateLang = strtolower(trim((string)($lang ?? ($_SESSION['site_lang'] ?? (function_exists('get_current_lang') ? get_current_lang() : 'de')))));
         $activeLang = in_array($candidateLang, self::SUPPORTED_LANGS, true) ? $candidateLang : 'de';
 
@@ -29,10 +31,9 @@ class ArrivalModel {
         ];
         $fallbackLabels = $defaultsByLang[$activeLang];
 
-        // استجابة مباشرة من جدول pages الجديد
         $pageRawData = [];
         try {
-            $pdo = Database::getConnection();
+            $pdo  = Database::getConnection();
             $stmt = $pdo->prepare("SELECT page_data FROM pages WHERE page_key = 'arrival_page' LIMIT 1");
             $stmt->execute();
             $dbRaw = $stmt->fetchColumn();
@@ -47,31 +48,62 @@ class ArrivalModel {
             error_log('ArrivalModel Error: ' . $e->getMessage());
         }
 
-        // استخراج بيانات اللغة النشطة مع التراجع الآمن (de -> en -> ar)
+        $fallbackOrder = array_values(array_unique([$activeLang, 'de', 'en', 'ar']));
+
         $arrival_raw = [];
-        if (isset($pageRawData[$activeLang]) && is_array($pageRawData[$activeLang])) {
-            $arrival_raw = $pageRawData[$activeLang];
-        } elseif (isset($pageRawData['de']) && is_array($pageRawData['de'])) {
-            $arrival_raw = $pageRawData['de'];
-        } elseif (isset($pageRawData['en']) && is_array($pageRawData['en'])) {
-            $arrival_raw = $pageRawData['en'];
-        } elseif (isset($pageRawData['ar']) && is_array($pageRawData['ar'])) {
-            $arrival_raw = $pageRawData['ar'];
-        } else {
+        foreach ($fallbackOrder as $code) {
+            if (isset($pageRawData[$code]) && is_array($pageRawData[$code])) {
+                $arrival_raw = $pageRawData[$code];
+                break;
+            }
+        }
+        if (empty($arrival_raw)) {
             $arrival_raw = $pageRawData;
         }
 
+        $resolveText = static function (string $key, string $default = '') use ($pageRawData, $arrival_raw, $fallbackOrder): string {
+            if (isset($arrival_raw[$key]) && is_scalar($arrival_raw[$key]) && trim((string)$arrival_raw[$key]) !== '') {
+                return (string)$arrival_raw[$key];
+            }
+            foreach ($fallbackOrder as $code) {
+                if (isset($pageRawData[$code][$key]) && is_scalar($pageRawData[$code][$key]) && trim((string)$pageRawData[$code][$key]) !== '') {
+                    return (string)$pageRawData[$code][$key];
+                }
+            }
+            if (isset($pageRawData[$key]) && is_scalar($pageRawData[$key]) && trim((string)$pageRawData[$key]) !== '') {
+                return (string)$pageRawData[$key];
+            }
+            return $default;
+        };
+
+        $resolveList = static function (string $key) use ($pageRawData, $arrival_raw, $fallbackOrder): array {
+            if (isset($arrival_raw[$key]) && is_array($arrival_raw[$key]) && !empty($arrival_raw[$key])) {
+                return array_values($arrival_raw[$key]);
+            }
+            foreach ($fallbackOrder as $code) {
+                if (isset($pageRawData[$code][$key]) && is_array($pageRawData[$code][$key]) && !empty($pageRawData[$code][$key])) {
+                    return array_values($pageRawData[$code][$key]);
+                }
+            }
+            if (isset($pageRawData[$key]) && is_array($pageRawData[$key])) {
+                return array_values($pageRawData[$key]);
+            }
+            return [];
+        };
+
+        $resolvedHeroImg = $resolveText('hero_img', 'assets/img/education/servicesimg9.png');
+
         $arrival_data = [
-            'page_breadcrumb'     => $arrival_raw['page_breadcrumb'] ?? $fallbackLabels['page_breadcrumb'],
-            'page_breadcrumb_url' => $arrival_raw['page_breadcrumb_url'] ?? '#',
-            'hero_img'            => $arrival_raw['hero_img'] ?? 'assets/img/education/servicesimg9.png',
-            'main_title'          => $arrival_raw['main_title'] ?? '',
-            'main_desc'           => $arrival_raw['main_desc'] ?? '',
-            'advice_title'        => $arrival_raw['advice_title'] ?? '',
-            'advice_desc'         => $arrival_raw['advice_desc'] ?? '',
-            'tips'                => is_array($arrival_raw['tips'] ?? null) ? $arrival_raw['tips'] : [],
-            'note_title'          => $arrival_raw['note_title'] ?? '',
-            'notes'               => is_array($arrival_raw['notes'] ?? null) ? $arrival_raw['notes'] : [],
+            'page_breadcrumb'     => $resolveText('page_breadcrumb', $fallbackLabels['page_breadcrumb']),
+            'page_breadcrumb_url' => $resolveText('page_breadcrumb_url', '#'),
+            'hero_img'            => $resolvedHeroImg,
+            'main_title'          => $resolveText('main_title', ''),
+            'main_desc'           => $resolveText('main_desc', ''),
+            'advice_title'        => $resolveText('advice_title', ''),
+            'advice_desc'         => $resolveText('advice_desc', ''),
+            'tips'                => $resolveList('tips'),
+            'note_title'          => $resolveText('note_title', ''),
+            'notes'               => $resolveList('notes'),
         ];
 
         return [

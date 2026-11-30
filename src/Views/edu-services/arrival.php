@@ -123,6 +123,33 @@ $resolveServiceSharedImage = static function (string $slugNeedle, array $service
     return null;
 };
 
+// 3. تنقية آمنة لنصوص الملاحظات بحيث يُسمح فقط بالروابط الآمنة (http/https) مع منع XSS
+$renderSafeNoteHtml = static function (string $note): string {
+    $stripped = preg_replace('/<(script|style|iframe|object|embed|form|input|button)[^>]*>.*?<\/\1>/is', '', $note) ?? $note;
+    $stripped = preg_replace('/\s+on[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $stripped) ?? $stripped;
+
+    $allowedTags = '<a><strong><b><em><i><u><br><span>';
+    $clean = strip_tags($stripped, $allowedTags);
+
+    return (string)preg_replace_callback(
+        '/<a\b([^>]*)>(.*?)<\/a>/is',
+        static function (array $matches): string {
+            $attrs = $matches[1] ?? '';
+            $inner = $matches[2] ?? '';
+            $href = '#';
+            if (preg_match('/href\s*=\s*["\']([^"\']*)["\']/i', $attrs, $m)) {
+                $candidateUrl = trim($m[1]);
+                if ($candidateUrl !== '' && preg_match('/^(https?:\/\/|\/)/i', $candidateUrl) && !preg_match('/^(javascript|data|vbscript|file):/i', $candidateUrl)) {
+                    $href = htmlspecialchars($candidateUrl, ENT_QUOTES, 'UTF-8');
+                }
+            }
+            $relTarget = str_starts_with($href, 'http') ? ' target="_blank" rel="noopener noreferrer"' : '';
+            return '<a href="' . $href . '"' . $relTarget . '>' . $inner . '</a>';
+        },
+        $clean
+    );
+};
+
 // تحديد المصدر بناءً على الرابط القادم بأمان
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -137,8 +164,19 @@ if ($from === 'job') {
 
 $is_admin_active = !empty($is_admin) && $is_admin === true;
 
-// جلب بيانات صفحة الوصول المترجمة + صورة الخدمة الموحدة من قسم الخدمات
-$arrival_data = $getLocalizedData('arrival_data', is_array($arrival_data ?? null) ? $arrival_data : []);
+// جلب بيانات صفحة الوصول المترجمة (مع دعم arrival_data و arrival_page و page_data)
+$arrival_data = [];
+if (isset($arrival_data) && is_array($arrival_data) && !empty($arrival_data)) {
+    $arrival_data = $getLocalizedData('arrival_data', $arrival_data);
+} elseif (!empty($data['arrival_data'])) {
+    $arrival_data = $getLocalizedData('arrival_data', []);
+} elseif (!empty($data['arrival_page'])) {
+    $arrival_data = $getLocalizedData('arrival_page', []);
+} elseif (!empty($data['page_data'])) {
+    $arrival_data = $getLocalizedData('page_data', []);
+} else {
+    $arrival_data = $getLocalizedData('arrival_page', $getLocalizedData('arrival_data', []));
+}
 $arrival_data = is_array($arrival_data) ? $arrival_data : [];
 
 $servicesRaw = $decodeRawSetting($serviceSectionKey, []);
@@ -187,7 +225,10 @@ $matchedServiceImg = $resolveServiceSharedImage('arrival', $servicesRaw, $servic
     <?php endif; ?>
 
     <?php
-    $rawHeroSource = $matchedServiceImg ?? ($arrival_data['hero_img'] ?? null);
+    $pageHeroImg = is_string($arrival_data['hero_img'] ?? null) && trim($arrival_data['hero_img']) !== ''
+        ? trim($arrival_data['hero_img'])
+        : null;
+    $rawHeroSource = $pageHeroImg ?? $matchedServiceImg;
     $hero_img = get_image_url($rawHeroSource, 'assets/img/education/servicesimg9.png');
     ?>
     <div class="custom-container">
@@ -270,7 +311,7 @@ $matchedServiceImg = $resolveServiceSharedImage('arrival', $servicesRaw, $servic
             <li class="mb-2">
               <p class="d-flex align-items-start">
                 <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25">
-                <span><?php echo (string)$note; // يُترك كما هو في حال احتوى على وسوم HTML آمنة مثل الرابط الأصلي ?></span>
+                <span><?php echo $renderSafeNoteHtml((string)$note); ?></span>
               </p>
             </li>
           <?php 

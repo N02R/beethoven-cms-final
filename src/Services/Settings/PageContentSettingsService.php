@@ -11,6 +11,32 @@ class PageContentSettingsService
 {
     private const SUPPORTED_LANGS = ['de', 'en', 'ar'];
 
+    /**
+     * خريطة ربط مفاتيح الصفحات في جدول pages بـ slugs وعناوين الخدمات في edu_services / job_services
+     */
+    private const PAGE_SERVICE_SLUGS = [
+        'arrival_page'             => ['arrival', 'ankunft', 'flughafen', 'استقبال', 'وصول'],
+        'bachelor_package_page'    => ['bachelor', 'bachelor-package', 'بكالوريوس'],
+        'check_page'               => ['check', 'zeugnis', 'شهادت', 'تحقق'],
+        'courses_page'             => ['courses', 'vorbereitung', 'تحضيرية'],
+        'coverletter_page'         => ['coverletter', 'anschreiben', 'خطاب الطلب', 'طلب'],
+        'cv_page'                  => ['cv', 'lebenslauf', 'السيرة الذاتية'],
+        'englishlang_page'         => ['englishlang', 'english', 'الإنجليزية'],
+        'financial_page'           => ['financial', 'finanzierung', 'الضمانات المالية', 'المغلق'],
+        'foundation_page'          => ['foundation', 'studienkolleg', 'التأسيسية'],
+        'general_page'             => ['general', 'visa', 'visum', 'التأشيرة'],
+        'germanlang_page'          => ['germanlang', 'german', 'الألمانية'],
+        'health_page'              => ['health', 'krankenversicherung', 'التأمين الصحي'],
+        'living_page'              => ['living', 'lebenshaltungskosten', 'المعيشة'],
+        'medical_packages_page'    => ['medical', 'medizin', 'الطبي'],
+        'job_agreements_page'      => ['job-agreements', 'agreements', 'اتفاقيات'],
+        'medical_specialties_page' => ['medical-specialties', 'specialties', 'التخصصات الطبية'],
+        'motivation_page'          => ['motivitionletter', 'motivationletter', 'motivationsschreiben', 'الدافع'],
+        'offers_page'              => ['offers', 'angebote', 'العروض'],
+        'pricelist_page'           => ['services-cost', 'pricelist', 'preisliste', 'الأسعار'],
+        'vocational_page'          => ['vocational', 'ausbildung', 'المهني'],
+    ];
+
     private string $rootPath;
     private ImageUploader $imageUploader;
     private array $filesToDelete = [];
@@ -1108,9 +1134,11 @@ class PageContentSettingsService
             $allLangs[$targetLang] = $pageData;
             $this->savePageData($pdo, $dbKey, $allLangs);
 
-            // مزامنة صورة الهيرو الخاصة بصفحة arrival مع إعدادات الخدمات المشتركة
-            if ($dbKey === 'arrival_page' && str_contains($action, '_hero') && !empty($pageData['hero_img'])) {
-                $this->syncServiceImageAcrossSettings($pdo, 'arrival', (string)$pageData['hero_img']);
+            // مزامنة صورة الهيرو مع بطاقات الخدمات المشتركة في edu_services و job_services
+            if (str_contains($action, '_hero') && !empty($pageData['hero_img'])) {
+                $slugCandidates = self::PAGE_SERVICE_SLUGS[$dbKey] ?? [];
+                $primarySlug = $slugCandidates[0] ?? str_replace('_page', '', $dbKey);
+                $this->syncServiceImageAcrossSettings($pdo, $primarySlug, (string)$pageData['hero_img'], $slugCandidates);
             }
 
             $this->flushDeletedFiles();
@@ -1122,20 +1150,16 @@ class PageContentSettingsService
         }
     }
 
-    private function syncServiceImageAcrossSettings(PDO $pdo, string $slugNeedle, string $newImgPath): void
+    private function syncServiceImageAcrossSettings(PDO $pdo, string $slugNeedle, string $newImgPath, array $extraNeedles = []): void
     {
         if ($slugNeedle === '' || $newImgPath === '') {
             return;
         }
 
-        $needles = array_unique(array_filter([
-            strtolower(trim($slugNeedle)),
-            'arrival',
-            'ankunft',
-            'flughafen',
-            'استقبال',
-            'وصول',
-        ]));
+        $needles = array_unique(array_filter(array_map(
+            static fn($val) => strtolower(trim((string)$val)),
+            array_merge([$slugNeedle], $extraNeedles)
+        )));
 
         $stmt = $pdo->prepare('SELECT id, setting_key, setting_value FROM global_settings WHERE setting_key IN (:k1, :k2)');
         $stmt->execute([

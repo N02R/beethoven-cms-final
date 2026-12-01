@@ -57,8 +57,124 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+// تنقية آمنة للنصوص بحيث يُسمح فقط بالوسوم الآمنة والروابط الموثوقة (http/https أو مسار نسبي)
+$renderSafeRichHtml = static function (string $html): string {
+    $stripped = preg_replace('/<(script|style|iframe|object|embed|form|input|button)[^>]*>.*?<\/\1>/is', '', $html) ?? $html;
+    $stripped = preg_replace('/\s+on[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $stripped) ?? $stripped;
+
+    $allowedTags = '<a><strong><b><em><i><u><br><span>';
+    $clean = strip_tags($stripped, $allowedTags);
+
+    return (string)preg_replace_callback(
+        '/<a\b([^>]*)>(.*?)<\/a>/is',
+        static function (array $matches): string {
+            $attrs = $matches[1] ?? '';
+            $inner = $matches[2] ?? '';
+            $href = '#';
+            if (preg_match('/href\s*=\s*["\']([^"\']*)["\']/i', $attrs, $m)) {
+                $candidateUrl = trim($m[1]);
+                if ($candidateUrl !== '' && preg_match('/^(https?:\/\/|\/)/i', $candidateUrl) && !preg_match('/^(javascript|data|vbscript|file):/i', $candidateUrl)) {
+                    $href = htmlspecialchars($candidateUrl, ENT_QUOTES, 'UTF-8');
+                }
+            }
+            $relTarget = str_starts_with($href, 'http') ? ' target="_blank" rel="noopener noreferrer"' : '';
+            return '<a href="' . $href . '"' . $relTarget . '>' . $inner . '</a>';
+        },
+        $clean
+    );
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$check_data = is_array($check_data ?? null) ? $check_data : ($data['check_data'] ?? []);
+$rawCheckPage = [];
+
+foreach (['check_page', 'page_data', 'check_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawCheckPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawCheckPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawCheckPage) && is_array($check_data ?? null) && !empty($check_data)) {
+    $rawCheckPage = $check_data;
+}
+
+if (empty($rawCheckPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'check_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawCheckPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawCheckPage[$current_lang]) && is_array($rawCheckPage[$current_lang])) {
+    $check_data = $rawCheckPage[$current_lang];
+} elseif (isset($rawCheckPage['de']) && is_array($rawCheckPage['de'])) {
+    $check_data = $rawCheckPage['de'];
+} elseif (is_array($check_data ?? null)) {
+    $check_data = $check_data;
+} else {
+    $check_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedCheckHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawCheckPage[$rootKey]) && is_string($rawCheckPage[$rootKey]) && trim($rawCheckPage[$rootKey]) !== '') {
+        $sharedCheckHeroImg = trim($rawCheckPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedCheckHeroImg === '' && is_string($check_data['hero_img'] ?? null) && trim($check_data['hero_img']) !== '') {
+    $sharedCheckHeroImg = trim($check_data['hero_img']);
+}
+if ($sharedCheckHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawCheckPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedCheckHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedCheckHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawCheckPage[$posKey]) && is_string($rawCheckPage[$posKey]) && trim($rawCheckPage[$posKey]) !== '') {
+        $sharedCheckHeroPos = trim($rawCheckPage[$posKey]);
+        break;
+    }
+}
+if ($sharedCheckHeroPos === '' && is_string($check_data['hero_position'] ?? null) && trim($check_data['hero_position']) !== '') {
+    $sharedCheckHeroPos = trim($check_data['hero_position']);
+}
+if ($sharedCheckHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawCheckPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedCheckHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedCheckHeroPos === '') {
+    $sharedCheckHeroPos = 'center -9rem';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -110,8 +226,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($check_data['hero_img'] ?? null, 'assets/img/education/servicesimg13.png');
-    $hero_pos = htmlspecialchars((string)($check_data['hero_position'] ?? 'center -9rem'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedCheckHeroImg !== '' ? $sharedCheckHeroImg : null, 'assets/img/education/servicesimg13.png');
+    $hero_pos = htmlspecialchars($sharedCheckHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="coverLetter-hero custom-hero"
@@ -160,7 +276,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
             <li class="mb-2">
               <p class="d-flex align-items-start">
                 <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
-                <span><?php echo (string)$note; ?></span>
+                <span><?php echo $renderSafeRichHtml((string)$note); ?></span>
               </p>
             </li>
           <?php 
@@ -187,11 +303,11 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         <p class="mt-3"><?php echo htmlspecialchars((string)($check_data['links_intro'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
         
         <?php if (!empty($check_data['anabin_url'])): ?>
-          <a href="<?php echo htmlspecialchars((string)$check_data['anabin_url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener"><?php echo htmlspecialchars((string)$check_data['anabin_url'], ENT_QUOTES, 'UTF-8'); ?></a>
+          <a href="<?php echo htmlspecialchars((string)$check_data['anabin_url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer"><?php echo htmlspecialchars((string)$check_data['anabin_url'], ENT_QUOTES, 'UTF-8'); ?></a>
         <?php endif; ?>
         
         <?php if (!empty($check_data['uniassist_url'])): ?>
-          <a href="<?php echo htmlspecialchars((string)$check_data['uniassist_url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener"><?php echo htmlspecialchars((string)$check_data['uniassist_url'], ENT_QUOTES, 'UTF-8'); ?></a>
+          <a href="<?php echo htmlspecialchars((string)$check_data['uniassist_url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer"><?php echo htmlspecialchars((string)$check_data['uniassist_url'], ENT_QUOTES, 'UTF-8'); ?></a>
         <?php endif; ?>
 
         <p class="mt-5"><?php echo htmlspecialchars((string)($check_data['uni_contact_intro'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
@@ -199,8 +315,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         <span class="span-list"><?php echo htmlspecialchars((string)($check_data['condition_1'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></span>
         <span class="span-list"><?php echo htmlspecialchars((string)($check_data['condition_2'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></span>
         
-        <!-- طباعة مباشرة لدعم وسوم الـ HTML المخصصة والتلوين بأمان -->
-        <p class="mt-5"><?php echo (string)($check_data['conclusion_text'] ?? ''); ?></p>
+        <!-- طباعة آمنة لدعم وسوم الـ HTML المخصصة والتلوين -->
+        <p class="mt-5"><?php echo $renderSafeRichHtml((string)($check_data['conclusion_text'] ?? '')); ?></p>
       </div>
     </div>
 
@@ -210,7 +326,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $check_modals_file = __DIR__ . '/includes/admin_check_modals.php';
-if ($is_admin_active && file_exists($check_modals_file)) { 
+if ($is_admin_active && is_file($check_modals_file)) { 
     include_once $check_modals_file; 
 }
 ?>

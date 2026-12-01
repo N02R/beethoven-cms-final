@@ -70,7 +70,96 @@ $i18nDefaults = [
 $txt = $i18nDefaults[$current_lang];
 
 $data = is_array($data ?? null) ? $data : [];
-$lang_data = is_array($lang_data ?? null) ? $lang_data : ($data['lang_data'] ?? ($data['courses_data'] ?? []));
+$rawCoursesPage = [];
+
+foreach (['courses_page', 'page_data', 'courses_data', 'lang_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawCoursesPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawCoursesPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawCoursesPage) && is_array($lang_data ?? null) && !empty($lang_data)) {
+    $rawCoursesPage = $lang_data;
+}
+
+if (empty($rawCoursesPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'courses_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawCoursesPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawCoursesPage[$current_lang]) && is_array($rawCoursesPage[$current_lang])) {
+    $lang_data = $rawCoursesPage[$current_lang];
+} elseif (isset($rawCoursesPage['de']) && is_array($rawCoursesPage['de'])) {
+    $lang_data = $rawCoursesPage['de'];
+} elseif (is_array($lang_data ?? null)) {
+    $lang_data = $lang_data;
+} else {
+    $lang_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedCoursesHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawCoursesPage[$rootKey]) && is_string($rawCoursesPage[$rootKey]) && trim($rawCoursesPage[$rootKey]) !== '') {
+        $sharedCoursesHeroImg = trim($rawCoursesPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedCoursesHeroImg === '' && is_string($lang_data['hero_img'] ?? null) && trim($lang_data['hero_img']) !== '') {
+    $sharedCoursesHeroImg = trim($lang_data['hero_img']);
+}
+if ($sharedCoursesHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawCoursesPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedCoursesHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedCoursesHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawCoursesPage[$posKey]) && is_string($rawCoursesPage[$posKey]) && trim($rawCoursesPage[$posKey]) !== '') {
+        $sharedCoursesHeroPos = trim($rawCoursesPage[$posKey]);
+        break;
+    }
+}
+if ($sharedCoursesHeroPos === '' && is_string($lang_data['hero_position'] ?? null) && trim($lang_data['hero_position']) !== '') {
+    $sharedCoursesHeroPos = trim($lang_data['hero_position']);
+}
+if ($sharedCoursesHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawCoursesPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedCoursesHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedCoursesHeroPos === '') {
+    $sharedCoursesHeroPos = 'center center';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -122,8 +211,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($lang_data['hero_img'] ?? null, 'assets/img/education/servicesimg12.png');
-    $hero_pos = htmlspecialchars((string)($lang_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedCoursesHeroImg !== '' ? $sharedCoursesHeroImg : null, 'assets/img/education/servicesimg12.png');
+    $hero_pos = htmlspecialchars($sharedCoursesHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="coverLetter-hero custom-hero"
@@ -207,26 +296,25 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         <?php endif; ?>
 
         <h5 class="advice-text mb-4"><?php echo htmlspecialchars((string)($lang_data['cost_title'] ?? $txt['cost_title']), ENT_QUOTES, 'UTF-8'); ?></h5>
-        <ul>
-          <div class="row">
-            <?php 
-            $cost_items = $lang_data['cost_items'] ?? [];
-            if (is_array($cost_items) && !empty($cost_items)):
-                foreach ($cost_items as $item): 
-                    if (!is_array($item)) continue;
-            ?>
-              <div class="col-lg-6 col-md-12 col-sm-12 mb-2">
-                <li><span><?php echo htmlspecialchars((string)($item['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></span> <?php echo htmlspecialchars((string)($item['desc'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></li>
-              </div>
-            <?php 
-                endforeach;
-            else:
-            ?>
-              <div class="col-12 text-muted">
-                <p><?php echo htmlspecialchars($txt['no_costs'], ENT_QUOTES, 'UTF-8'); ?></p>
-              </div>
-            <?php endif; ?>
-          </div>
+        <ul class="row list-unstyled">
+          <?php 
+          $cost_items = $lang_data['cost_items'] ?? [];
+          if (is_array($cost_items) && !empty($cost_items)):
+              foreach ($cost_items as $item): 
+                  if (!is_array($item)) continue;
+          ?>
+            <li class="col-lg-6 col-md-12 col-sm-12 mb-2">
+              <span><?php echo htmlspecialchars((string)($item['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></span>
+              <?php echo htmlspecialchars((string)($item['desc'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
+            </li>
+          <?php 
+              endforeach;
+          else:
+          ?>
+            <li class="col-12 text-muted">
+              <p><?php echo htmlspecialchars($txt['no_costs'], ENT_QUOTES, 'UTF-8'); ?></p>
+            </li>
+          <?php endif; ?>
         </ul>
       </div>
     </div>
@@ -237,7 +325,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $courses_modals_file = __DIR__ . '/includes/admin_courses_modals.php';
-if ($is_admin_active && file_exists($courses_modals_file)) { 
+if ($is_admin_active && is_file($courses_modals_file)) { 
     include_once $courses_modals_file; 
 }
 ?>

@@ -37,11 +37,20 @@ class Router
         // 2. التقاط بادئة اللغة من الرابط إن وجدت وتحديث الجلسة
         if (!empty($segments[0]) && in_array(strtolower($segments[0]), $this->supportedLangs, true)) {
             $lang = strtolower(array_shift($segments));
-            $_SESSION['site_lang'] = $lang;
         }
+        $_SESSION['site_lang'] = $lang;
 
         $routeUri = trim(implode('/', $segments), '/');
         $lowerRouteUri = strtolower($routeUri);
+
+        // تطبيع صيغ مقالات الدليل الشائعة (مثل guide/blog1 أو guide/1 -> guide/guide-blog1)
+        if (preg_match('#^guide/blog(\d+)$#i', $lowerRouteUri, $blogMatch)) {
+            $routeUri = 'guide/guide-blog' . $blogMatch[1];
+            $lowerRouteUri = strtolower($routeUri);
+        } elseif (preg_match('#^guide/(\d+)$#i', $lowerRouteUri, $numMatch)) {
+            $routeUri = 'guide/guide-blog' . $numMatch[1];
+            $lowerRouteUri = strtolower($routeUri);
+        }
 
         // 3. مطابقة المسارات الثابتة أولاً (Case-Insensitive للمسار)
         foreach ($this->routes[$method] ?? [] as $routePath => [$controllerClass, $action]) {

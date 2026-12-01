@@ -77,11 +77,12 @@ if (!is_array($guide_items)) {
     $guide_items = [];
 }
 
-// 2. دالة تنقية الروابط وربطها ببادئة اللغة الحالية دون تكرار (منع XSS و Open Redirect)
-$buildLocalizedUrl = static function (?string $rawUrl) use ($current_lang): string {
-    $url = trim((string)($rawUrl ?? '#'));
+// 2. دالة تنقية الروابط وتطبيع مسارات مقالات الدليل وربطها ببادئة اللغة الحالية دون تكرار
+$buildGuideUrl = static function (?string $rawUrl, int $index = 0) use ($current_lang): string {
+    $url = trim((string)($rawUrl ?? ''));
     if ($url === '' || $url === '#') {
-        return '#';
+        $fallbackNum = max(1, $index + 1);
+        return '/' . $current_lang . '/guide/guide-blog' . $fallbackNum;
     }
     if (preg_match('/^(javascript|data|vbscript|file):/i', $url)) {
         return '#';
@@ -90,8 +91,34 @@ $buildLocalizedUrl = static function (?string $rawUrl) use ($current_lang): stri
         return $url;
     }
 
-    $cleanPath = preg_replace('/^(ar|en|de)\//i', '', ltrim($url, '/'));
-    return '/' . $current_lang . '/' . $cleanPath;
+    $parts = parse_url($url);
+    $pathPart = isset($parts['path']) ? trim((string)$parts['path'], '/') : '';
+    $queryPart = isset($parts['query']) && $parts['query'] !== '' ? '?' . $parts['query'] : '';
+    $fragmentPart = isset($parts['fragment']) && $parts['fragment'] !== '' ? '#' . $parts['fragment'] : '';
+
+    // إزالة بادئة اللغة إن وجدت
+    $cleanPath = preg_replace('/^(ar|en|de)\//i', '', $pathPart);
+    $cleanPath = trim((string)$cleanPath, '/');
+
+    // إزالة امتداد .php إن وُجد
+    $noPhp = preg_replace('/\.php$/i', '', $cleanPath);
+    $noPhp = trim((string)$noPhp, '/');
+
+    // تطبيع صيغ مقالات الدليل إلى guide/guide-blogN
+    if (preg_match('/^(?:guide\/)?(guide-blog\d+)$/i', $noPhp, $m)) {
+        $normalizedPath = 'guide/' . strtolower($m[1]);
+    } elseif (preg_match('/^(?:guide\/)?blog(\d+)$/i', $noPhp, $m)) {
+        $normalizedPath = 'guide/guide-blog' . $m[1];
+    } elseif (preg_match('/^\d+$/', $noPhp)) {
+        $normalizedPath = 'guide/guide-blog' . $noPhp;
+    } elseif ($noPhp === 'guide') {
+        $fallbackNum = max(1, $index + 1);
+        $normalizedPath = 'guide/guide-blog' . $fallbackNum;
+    } else {
+        $normalizedPath = $noPhp;
+    }
+
+    return '/' . $current_lang . '/' . $normalizedPath . $queryPart . $fragmentPart;
 };
 
 $is_admin_active = !empty($is_admin) && $is_admin === true;
@@ -118,6 +145,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
       <div class="row g-4">
         <?php if (!empty($guide_items)): ?>
+          <?php $cardIndex = 0; ?>
           <?php foreach ($guide_items as $idx => $item): 
               if (!is_array($item)) continue;
               
@@ -126,7 +154,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
               $raw_img    = $shared_guide_imgs[$idx] ?? ($item['img'] ?? null);
               $item_img   = get_image_url($raw_img, '');
               $arrow_img  = get_image_url('assets/img/ArrowLeft.svg.webp');
-              $final_url  = $buildLocalizedUrl($item['url'] ?? ($item['link'] ?? '#'));
+              $final_url  = $buildGuideUrl($item['url'] ?? ($item['link'] ?? ''), $cardIndex);
+              $cardIndex++;
           ?>
             <div class="col-lg-4 col-md-6 col-sm-12">
               <div class="card h-100">

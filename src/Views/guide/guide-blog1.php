@@ -61,6 +61,25 @@ $txt = $i18nDefaults[$current_lang];
 $data = is_array($data ?? null) ? $data : [];
 $currentSettings = is_array($currentSettings ?? null) ? $currentSettings : (is_array($settings ?? null) ? $settings : []);
 
+$resolveGuideImageUrl = static function (?string $primaryPath, string $fallbackPath): string {
+    $cleanPrimary = trim((string)($primaryPath ?? ''));
+    $cleanPrimary = preg_replace('#^(?:\.\./)+#', '', $cleanPrimary) ?? $cleanPrimary;
+    $cleanPrimary = ltrim($cleanPrimary, '/');
+
+    $cleanFallback = preg_replace('#^(?:\.\./)+#', '', trim($fallbackPath)) ?? trim($fallbackPath);
+    $cleanFallback = ltrim($cleanFallback, '/');
+
+    if (function_exists('get_image_url')) {
+        $resolved = get_image_url($cleanPrimary !== '' ? $cleanPrimary : null, $cleanFallback);
+        if (is_string($resolved) && trim($resolved) !== '') {
+            return trim($resolved);
+        }
+    }
+
+    $target = $cleanPrimary !== '' ? $cleanPrimary : $cleanFallback;
+    return '/' . ltrim($target, '/');
+};
+
 $sanitizeHref = function (?string $rawUrl, string $fallback = '#') use ($current_lang): string {
     $url = trim((string)($rawUrl ?? ''));
     if ($url === '' || $url === '#') {
@@ -217,7 +236,10 @@ $sharedStepImgs = is_array($rawBlogPage['shared_steps_img'] ?? null)
     : (is_array($rawBlogPage['shared_items_img'] ?? null) ? $rawBlogPage['shared_items_img'] : []);
 
 $is_admin_active = !empty($is_admin) && $is_admin === true;
-$hero_resolved_url = get_image_url($sharedHeroImg !== '' ? $sharedHeroImg : null, 'assets/img/home/image(0).jpg');
+$hero_resolved_url = $resolveGuideImageUrl($sharedHeroImg, 'assets/img/home/image(0).jpg');
+$star_img_url = $resolveGuideImageUrl('assets/img/education/starList.svg', 'assets/img/starList.svg.webp');
+$timeline_line_base_url = $resolveGuideImageUrl('assets/img/vector/Vector.png', 'assets/img/vector/Vector.png');
+$timeline_line_active_url = $resolveGuideImageUrl('assets/img/vector/Vector-1.png', 'assets/img/vector/Vector-1.png');
 ?>
 
 <!-- ================= 1. GUIDE HERO SECTION START ================= -->
@@ -269,7 +291,7 @@ $hero_resolved_url = get_image_url($sharedHeroImg !== '' ? $sharedHeroImg : null
           <?php foreach ((is_array($guide_data['notes_items'] ?? null) ? $guide_data['notes_items'] : []) as $note): ?>
             <?php if (!is_array($note)) continue; ?>
             <li>
-              <p class="fw-bold"><img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($txt['star_alt'], ENT_QUOTES, 'UTF-8'); ?>" class="ms-2" width="25"/><?php echo htmlspecialchars((string)($note['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
+              <p class="fw-bold"><img src="<?php echo htmlspecialchars($star_img_url, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($txt['star_alt'], ENT_QUOTES, 'UTF-8'); ?>" class="ms-2" width="25"/><?php echo htmlspecialchars((string)($note['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
               <?php if (!empty($note['text'])): ?>
                 <p><?php echo nl2br(htmlspecialchars((string)$note['text'], ENT_QUOTES, 'UTF-8')); ?></p>
               <?php endif; ?>
@@ -319,8 +341,8 @@ $hero_resolved_url = get_image_url($sharedHeroImg !== '' ? $sharedHeroImg : null
             if (!is_array($card)) continue;
             $rawCardImg = (!empty($card['img']) && is_string($card['img']))
                 ? trim($card['img'])
-                : ($sharedWhyImgs[$cIdx] ?? null);
-            $card_img_url = get_image_url($rawCardImg, 'assets/img/education/edu-services1.png');
+                : ((is_string($sharedWhyImgs[$cIdx] ?? null) && trim($sharedWhyImgs[$cIdx]) !== '') ? trim($sharedWhyImgs[$cIdx]) : null);
+            $card_img_url = $resolveGuideImageUrl($rawCardImg, 'assets/img/education/edu-services1.png');
           ?>
             <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
               <div class="card choose-card h-100">
@@ -377,16 +399,17 @@ $hero_resolved_url = get_image_url($sharedHeroImg !== '' ? $sharedHeroImg : null
             if (!is_array($step)) continue;
             $stepIndex = (int)$idx + 1;
             $defaultIcon = 'assets/img/vector/Grouptime' . $stepIndex . '.png';
+            $defaultNumImg = 'assets/img/vector/Group' . $stepIndex . '.png';
             $stepImgCandidate = $step['icon'] ?? ($step['img'] ?? null);
             $rawStepImg = (is_string($stepImgCandidate) && trim($stepImgCandidate) !== '')
                 ? trim($stepImgCandidate)
-                : ($sharedStepImgs[$idx] ?? null);
+                : ((is_string($sharedStepImgs[$idx] ?? null) && trim($sharedStepImgs[$idx]) !== '') ? trim($sharedStepImgs[$idx]) : null);
             $customDot = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($step['dot_class'] ?? ''));
             $preparedSteps[] = [
                 'num'            => sprintf('%02d', $stepIndex),
                 'dot_class'      => $customDot !== '' ? $customDot : $dots[(int)$idx % count($dots)],
-                'icon_path'      => get_image_url($rawStepImg, $defaultIcon),
-                'group_num_img'  => get_image_url($step['num_img'] ?? null, 'assets/img/vector/Group' . $stepIndex . '.png'),
+                'icon_path'      => $resolveGuideImageUrl($rawStepImg, $defaultIcon),
+                'group_num_img'  => $resolveGuideImageUrl(is_string($step['num_img'] ?? null) ? $step['num_img'] : null, $defaultNumImg),
                 'step_num_class' => 'step-' . $stepIndex,
                 'title'          => (string)($step['title'] ?? ''),
                 'subtitle'       => (string)($step['subtitle'] ?? ''),
@@ -417,8 +440,8 @@ $hero_resolved_url = get_image_url($sharedHeroImg !== '' ? $sharedHeroImg : null
         <!-- عرض الديسكتوب (أفقي) -->
         <div class="map-container desktop-timeline d-none d-lg-block">
           <div class="map-box">
-            <img src="<?php echo htmlspecialchars(get_image_url('assets/img/vector/Vector.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="base" class="line-base">
-            <img src="<?php echo htmlspecialchars(get_image_url('assets/img/vector/Vector-1.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="active" class="line-active">
+            <img src="<?php echo htmlspecialchars($timeline_line_base_url, ENT_QUOTES, 'UTF-8'); ?>" alt="base" class="line-base">
+            <img src="<?php echo htmlspecialchars($timeline_line_active_url, ENT_QUOTES, 'UTF-8'); ?>" alt="active" class="line-active">
             <?php $renderTimelineSteps($preparedSteps); ?>
           </div>
         </div>
@@ -426,8 +449,8 @@ $hero_resolved_url = get_image_url($sharedHeroImg !== '' ? $sharedHeroImg : null
         <!-- عرض الموبايل (الفيكتور واقف عمودياً من الأعلى للأسفل وقممه/قيعانه يميناً ويساراً) -->
         <div class="map-container mobile-timeline d-lg-none">
           <div class="map-box">
-            <img src="<?php echo htmlspecialchars(get_image_url('assets/img/vector/Vector.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="base" class="line-base">
-            <img src="<?php echo htmlspecialchars(get_image_url('assets/img/vector/Vector-1.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="active" class="line-active">
+            <img src="<?php echo htmlspecialchars($timeline_line_base_url, ENT_QUOTES, 'UTF-8'); ?>" alt="base" class="line-base">
+            <img src="<?php echo htmlspecialchars($timeline_line_active_url, ENT_QUOTES, 'UTF-8'); ?>" alt="active" class="line-active">
             <?php $renderTimelineSteps($preparedSteps); ?>
           </div>
         </div>

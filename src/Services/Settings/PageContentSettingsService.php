@@ -64,6 +64,9 @@ class PageContentSettingsService
                 ? $allLangs[$targetLang]
                 : [];
 
+            $unifiedHeroImg = null;
+            $unifiedHeroPos = null;
+
             // 2. معالجة تحديثات صفحة الاستقبال (Arrival Page)
             if ($dbKey === 'arrival_page') {
                 $postedArrival = is_array($_POST['arrival_data'][$targetLang] ?? null)
@@ -75,13 +78,14 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedArrival['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg9.png');
-                    $submittedOldImg = (string)($postedArrival['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg9.png');
+                    $submittedOldImg = (string)($postedArrival['old_hero_img'] ?? ($_POST['old_arrival_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg)));
                     $heroImg = $this->handleImageField('arrival_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg9.png';
                     }
                     $pageData['hero_img'] = $heroImg;
+                    $unifiedHeroImg = $heroImg;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedArrival['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -130,13 +134,14 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedCheck['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg13.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg13.png');
                     $submittedOldImg = (string)($postedCheck['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('check_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg13.png';
                     }
                     $pageData['hero_img'] = $heroImg;
+                    $unifiedHeroImg = $heroImg;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedCheck['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -169,13 +174,14 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedCourses['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg12.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg12.png');
                     $submittedOldImg = (string)($postedCourses['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('courses_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg12.png';
                     }
                     $pageData['hero_img'] = $heroImg;
+                    $unifiedHeroImg = $heroImg;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedCourses['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -221,13 +227,14 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedCover['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg1.jpg');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg1.jpg');
                     $submittedOldImg = (string)($postedCover['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('cover_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg1.jpg';
                     }
                     $pageData['hero_img'] = $heroImg;
+                    $unifiedHeroImg = $heroImg;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedCover['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -280,13 +287,14 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedCv['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg2.jpg');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg2.jpg');
                     $submittedOldImg = (string)($postedCv['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('cv_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg2.jpg';
                     }
                     $pageData['hero_img'] = $heroImg;
+                    $unifiedHeroImg = $heroImg;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedCv['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -334,13 +342,14 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedEnglish['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg5.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg5.png');
                     $submittedOldImg = (string)($postedEnglish['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('english_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg5.png';
                     }
                     $pageData['hero_img'] = $heroImg;
+                    $unifiedHeroImg = $heroImg;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedEnglish['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -374,13 +383,14 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedFinancial['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg7.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg7.png');
                     $submittedOldImg = (string)($postedFinancial['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('financial_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg7.png';
                     }
                     $pageData['hero_img'] = $heroImg;
+                    $unifiedHeroImg = $heroImg;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title']       = trim((string)($postedFinancial['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -432,15 +442,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedStk['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/serviceimg11.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/serviceimg11.png');
                     $submittedOldImg = (string)($postedStk['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('stk_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/serviceimg11.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedStk['hero_position'] ?? ($pageData['hero_position'] ?? 'center -20rem')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center -20rem';
+                    $posVal = $posVal !== '' ? $posVal : 'center -20rem';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedStk['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -502,15 +515,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedVisa['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg14.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg14.png');
                     $submittedOldImg = (string)($postedVisa['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('visa_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg14.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedVisa['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedVisa['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -563,15 +579,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedGerman['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg4.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg4.png');
                     $submittedOldImg = (string)($postedGerman['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('german_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg4.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedGerman['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedGerman['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -626,15 +645,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedHealth['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg6.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg6.png');
                     $submittedOldImg = (string)($postedHealth['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('health_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg6.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedHealth['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedHealth['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -685,15 +707,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedLiving['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg8.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg8.png');
                     $submittedOldImg = (string)($postedLiving['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('living_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg8.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedLiving['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedLiving['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -736,15 +761,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedMedical['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/job/servicesimg3.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/job/servicesimg3.png');
                     $submittedOldImg = (string)($postedMedical['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('medical_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/job/servicesimg3.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedMedical['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedMedical['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -799,15 +827,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedAgr['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/job/servicesimg4.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/job/servicesimg4.png');
                     $submittedOldImg = (string)($postedAgr['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('job_agr_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/job/servicesimg4.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedAgr['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedAgr['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -862,15 +893,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedSpec['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/job/servicesimg1.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/job/servicesimg1.png');
                     $submittedOldImg = (string)($postedSpec['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('med_spec_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/job/servicesimg1.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedSpec['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedSpec['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -913,15 +947,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedMot['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg3.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg3.png');
                     $submittedOldImg = (string)($postedMot['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('motivation_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg3.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedMot['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedMot['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -977,15 +1014,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedOffers['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg10.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg10.png');
                     $submittedOldImg = (string)($postedOffers['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('offers_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg10.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedOffers['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedOffers['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -1042,15 +1082,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedPrice['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/education/servicesimg15.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/education/servicesimg15.png');
                     $submittedOldImg = (string)($postedPrice['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('pricelist_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/education/servicesimg15.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedPrice['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedPrice['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -1090,15 +1133,18 @@ class PageContentSettingsService
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($postedVoc['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
                 } 
                 elseif (str_contains($action, '_hero')) {
-                    $dbOldImg = (string)($pageData['hero_img'] ?? 'assets/img/job/servicesimg2.png');
+                    $dbOldImg = $this->extractExistingHeroImg($allLangs, $targetLang, 'assets/img/job/servicesimg2.png');
                     $submittedOldImg = (string)($postedVoc['old_hero_img'] ?? ($_POST['old_img'] ?? $dbOldImg));
                     $heroImg = $this->handleImageField('vocational_hero_img', $submittedOldImg, $dbOldImg);
                     if ($heroImg === '') {
                         $heroImg = 'assets/img/job/servicesimg2.png';
                     }
-                    $pageData['hero_img'] = $heroImg;
                     $posVal = trim((string)($postedVoc['hero_position'] ?? ($pageData['hero_position'] ?? 'center center')));
-                    $pageData['hero_position'] = $posVal !== '' ? $posVal : 'center center';
+                    $posVal = $posVal !== '' ? $posVal : 'center center';
+                    $pageData['hero_img'] = $heroImg;
+                    $pageData['hero_position'] = $posVal;
+                    $unifiedHeroImg = $heroImg;
+                    $unifiedHeroPos = $posVal;
                 } 
                 elseif (str_contains($action, '_main')) {
                     $pageData['main_title'] = trim((string)($postedVoc['main_title'] ?? ($pageData['main_title'] ?? '')));
@@ -1130,8 +1176,14 @@ class PageContentSettingsService
                 }
             }
 
-            // 22. تحديث مصفوفة اللغة وحفظها في جدول pages الجديد
+            // 22. تحديث مصفوفة اللغة وتوحيد صورة الهيرو عبر اللغات وحفظها في جدول pages الجديد
             $allLangs[$targetLang] = $pageData;
+
+            if (str_contains($action, '_hero') && is_string($unifiedHeroImg) && $unifiedHeroImg !== '') {
+                $this->syncPageHeroAcrossLangs($allLangs, $unifiedHeroImg, $unifiedHeroPos);
+                $this->queueOrphanedPageHeroForDeletion($allLangs);
+            }
+
             $this->savePageData($pdo, $dbKey, $allLangs);
 
             // مزامنة صورة الهيرو مع بطاقات الخدمات المشتركة في edu_services و job_services بدقة
@@ -1147,6 +1199,72 @@ class PageContentSettingsService
             error_log('PageContentSettingsService Error: ' . $e->getMessage());
             throw $e;
         }
+    }
+
+    /**
+     * استخراج صورة الهيرو الحالية الموحّدة إن وُجدت قبل الاعتماد على الافتراضية
+     */
+    private function extractExistingHeroImg(array $allLangs, string $targetLang, string $defaultImg): string
+    {
+        foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+            if (!empty($allLangs[$rootKey]) && is_string($allLangs[$rootKey]) && trim($allLangs[$rootKey]) !== '') {
+                return trim($allLangs[$rootKey]);
+            }
+        }
+        if (!empty($allLangs[$targetLang]['hero_img']) && is_string($allLangs[$targetLang]['hero_img'])) {
+            return trim($allLangs[$targetLang]['hero_img']);
+        }
+        foreach (self::SUPPORTED_LANGS as $langCode) {
+            if (!empty($allLangs[$langCode]['hero_img']) && is_string($allLangs[$langCode]['hero_img'])) {
+                return trim($allLangs[$langCode]['hero_img']);
+            }
+        }
+        return $defaultImg;
+    }
+
+    /**
+     * توحيد صورة الهيرو (والموضع إن وُجد) في الجذر المشترك وفي فروع اللغات الثلاث (de, en, ar)
+     */
+    private function syncPageHeroAcrossLangs(array &$allLangs, string $heroImg, ?string $heroPos): void
+    {
+        $allLangs['shared_hero_img'] = $heroImg;
+        $allLangs['hero_img'] = $heroImg;
+
+        foreach (self::SUPPORTED_LANGS as $langCode) {
+            if (!isset($allLangs[$langCode]) || !is_array($allLangs[$langCode])) {
+                $allLangs[$langCode] = [];
+            }
+            $allLangs[$langCode]['hero_img'] = $heroImg;
+            if ($heroPos !== null && $heroPos !== '') {
+                $allLangs[$langCode]['hero_position'] = $heroPos;
+            }
+        }
+    }
+
+    /**
+     * استبعاد أي صورة لا تزال مستخدمة في الجذر المشترك أو في أي لغة من قائمة الحذف
+     */
+    private function queueOrphanedPageHeroForDeletion(array $allLangs): void
+    {
+        $retained = [];
+        foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+            $cleanRoot = ltrim((string)($allLangs[$rootKey] ?? ''), '/');
+            if ($cleanRoot !== '') {
+                $retained[$cleanRoot] = true;
+            }
+        }
+
+        foreach (self::SUPPORTED_LANGS as $langCode) {
+            $cleanLang = ltrim((string)($allLangs[$langCode]['hero_img'] ?? ''), '/');
+            if ($cleanLang !== '') {
+                $retained[$cleanLang] = true;
+            }
+        }
+
+        $this->filesToDelete = array_values(array_filter(
+            array_unique($this->filesToDelete),
+            static fn(string $path): bool => !isset($retained[ltrim($path, '/')])
+        ));
     }
 
     /**

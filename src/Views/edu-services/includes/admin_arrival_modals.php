@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Beethoven CMS - Arrival Service Admin Modals (Gold Standard Security, Multilingual & AJAX)
- * متطابق بالكامل مع المعيار الهندسي المعتمد في admin_edu_modals.php.
+ * متطابق بالكامل مع المعيار الهندسي المعتمد في admin_edu_modals.php مع توحيد صورة الهيرو عبر اللغات.
  */
 
 if (!defined('ALLOWED_ACCESS')) {
@@ -118,8 +118,10 @@ $modalI18n = [
 ];
 $mTxt = $modalI18n[$current_lang];
 
-// دالة لجلب البيانات الخام متعددة اللغات لصفحة arrival_page من جدول pages
-$fetchRawArrivalSetting = static function (string $pageKey) use ($current_lang): array {
+/**
+ * جلب البيانات الخام الكاملة لصفحة arrival_page من جدول pages مع توحيد صورة الهيرو عبر اللغات
+ */
+$fetchArrivalRawAndLocalized = static function (string $pageKey) use ($current_lang): array {
     $pageRawData = [];
     try {
         $pdo = \App\Config\Database::getConnection();
@@ -135,8 +137,6 @@ $fetchRawArrivalSetting = static function (string $pageKey) use ($current_lang):
         }
     } catch (\Throwable $e) {}
 
-    $rootHero = is_string($pageRawData['hero_img'] ?? null) ? trim((string)$pageRawData['hero_img']) : '';
-
     if (isset($pageRawData[$current_lang]) && is_array($pageRawData[$current_lang])) {
         $branch = $pageRawData[$current_lang];
     } elseif (isset($pageRawData['de']) && is_array($pageRawData['de'])) {
@@ -149,18 +149,40 @@ $fetchRawArrivalSetting = static function (string $pageKey) use ($current_lang):
         $branch = $pageRawData;
     }
 
-    if (empty($branch['hero_img']) && $rootHero !== '') {
-        $branch['hero_img'] = $rootHero;
+    // استخراج صورة الهيرو الموحّدة من الجذر أو اللغة الحالية أو أي لغة متوفرة
+    $unifiedHeroImg = '';
+    foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+        if (!empty($pageRawData[$rootKey]) && is_string($pageRawData[$rootKey]) && trim($pageRawData[$rootKey]) !== '') {
+            $unifiedHeroImg = trim($pageRawData[$rootKey]);
+            break;
+        }
+    }
+    if ($unifiedHeroImg === '' && !empty($branch['hero_img']) && is_string($branch['hero_img'])) {
+        $unifiedHeroImg = trim($branch['hero_img']);
+    }
+    if ($unifiedHeroImg === '') {
+        foreach (['de', 'en', 'ar'] as $langCode) {
+            $langHero = $pageRawData[$langCode]['hero_img'] ?? '';
+            if (is_string($langHero) && trim($langHero) !== '') {
+                $unifiedHeroImg = trim($langHero);
+                break;
+            }
+        }
     }
 
-    return $branch;
+    return [
+        'raw'       => $pageRawData,
+        'branch'    => $branch,
+        'hero_img'  => $unifiedHeroImg,
+    ];
 };
 
-$curArrivalData = $fetchRawArrivalSetting('arrival_page');
+$arrivalBundle = $fetchArrivalRawAndLocalized('arrival_page');
+$curArrivalData = $arrivalBundle['branch'];
 
 $resolvedHeroFallback = (isset($hero_img) && is_string($hero_img) && trim($hero_img) !== '')
     ? trim($hero_img)
-    : (string)($curArrivalData['hero_img'] ?? ($arrival_data['hero_img'] ?? ''));
+    : ($arrivalBundle['hero_img'] !== '' ? $arrivalBundle['hero_img'] : (string)($arrival_data['hero_img'] ?? ''));
 
 $modalBcUrl       = (string)($curArrivalData['page_breadcrumb_url'] ?? ($arrival_data['page_breadcrumb_url'] ?? '#'));
 $modalBcText      = (string)($curArrivalData['page_breadcrumb'] ?? ($arrival_data['page_breadcrumb'] ?? ''));
@@ -211,14 +233,14 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
     </div>
 </div>
 
-<!-- 2. Hero Image Edit Modal -->
+<!-- 2. Hero Image Edit Modal (موحّد لجميع اللغات) -->
 <div class="modal fade custom-modal" id="arrivalHeroModal" tabindex="-1" aria-hidden="true" dir="<?php echo $modal_dir; ?>">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
                     <i class="bi bi-image text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
-                    <?php echo htmlspecialchars($mTxt['hero_title'], ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
+                    <?php echo htmlspecialchars($mTxt['hero_title'], ENT_QUOTES, 'UTF-8'); ?> (ALL: DE / EN / AR)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -226,8 +248,13 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
                 <form id="arrivalHeroForm" class="admin-settings-form" enctype="multipart/form-data">
                     <input type="hidden" name="action" value="update_arrival_hero">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
+                    <input type="hidden" name="syncAllLangs" value="1">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                    <input type="hidden" name="old_arrival_hero_img" value="<?php echo htmlspecialchars($modalHeroImg, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="arrival_data[<?php echo $current_lang; ?>][old_hero_img]" value="<?php echo htmlspecialchars($modalHeroImg, ENT_QUOTES, 'UTF-8'); ?>">
+                    <?php foreach ($supported_langs as $langItem): ?>
+                        <input type="hidden" name="arrival_data[<?php echo $langItem; ?>][old_hero_img]" value="<?php echo htmlspecialchars($modalHeroImg, ENT_QUOTES, 'UTF-8'); ?>">
+                    <?php endforeach; ?>
 
                     <div class="p-4 shadow-sm mb-0" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <?php if ($modalHeroImg !== ''): ?>
@@ -408,6 +435,7 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
     const arrivalModalTxt = <?php echo json_encode($mTxt, JSON_UNESCAPED_UNICODE); ?>;
     const arrivalActiveLang = <?php echo json_encode($current_lang, JSON_UNESCAPED_UNICODE); ?>;
     const arrivalCsrfToken = <?php echo json_encode($activeCsrfToken, JSON_UNESCAPED_UNICODE); ?>;
+    const arrivalSupportedLangs = ['de', 'en', 'ar'];
 
     window.ARRIVAL_MODAL_TXT = Object.assign({}, window.ARRIVAL_MODAL_TXT || {}, arrivalModalTxt);
     window.ARRIVAL_ACTIVE_LANG = arrivalActiveLang;
@@ -581,6 +609,22 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
                 || arrivalCsrfToken;
 
             formData.set('csrf_token', csrfToken);
+
+            // عند تحديث صورة الهيرو، نضمن إرسال syncAllLangs وتوحيد old_hero_img لجميع اللغات
+            if (form.id === 'arrivalHeroForm') {
+                formData.set('syncAllLangs', '1');
+                const currentOldImg = String(
+                    formData.get('old_arrival_hero_img')
+                    || formData.get(`arrival_data[${targetLang}][old_hero_img]`)
+                    || ''
+                );
+                if (currentOldImg !== '') {
+                    formData.set('old_arrival_hero_img', currentOldImg);
+                    arrivalSupportedLangs.forEach((langCode) => {
+                        formData.set(`arrival_data[${langCode}][old_hero_img]`, currentOldImg);
+                    });
+                }
+            }
 
             try {
                 const response = await fetch('/admin/settings/save', {

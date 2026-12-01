@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Beethoven CMS - Arrival Service Page View (Gold Standard MVC, Multilingual & Security Hardened)
- * متطابق بالكامل مع المعيار الهندسي المعتمد في education.php و job.php و home.php.
+ * متطابق بالكامل مع المعيار الهندسي المعتمد في education.php و job.php و home.php مع توحيد صورة الهيرو عبر اللغات.
  */
 
 if (!defined('ALLOWED_ACCESS')) {
@@ -66,7 +66,7 @@ $txt = $i18nDefaults[$current_lang];
 $data = is_array($data ?? null) ? $data : [];
 $currentSettings = is_array($currentSettings ?? null) ? $currentSettings : (is_array($settings ?? null) ? $settings : []);
 
-// 0. قراءة الإعداد الخام كما هو (بما في ذلك shared_img و shared_items_img)
+// 0. قراءة الإعداد الخام كما هو (بما في ذلك shared_img و shared_hero_img و shared_items_img)
 $decodeRawSetting = static function (string $settingKey, mixed $default = []) use ($data, $currentSettings): mixed {
     $raw = $data[$settingKey] ?? ($currentSettings[$settingKey] ?? (function_exists('get_setting') ? get_setting($settingKey, $default) : $default));
 
@@ -76,6 +76,38 @@ $decodeRawSetting = static function (string $settingKey, mixed $default = []) us
     }
 
     return is_array($raw) ? $raw : $default;
+};
+
+// قراءة البيانات الخام الكاملة لصفحة arrival_page من جدول pages أو المتغيرات الممررة
+$decodeRawPageData = static function (string $pageKey) use ($data): array {
+    foreach (['arrival_page', 'page_data', 'arrival_data'] as $candidateKey) {
+        if (isset($data[$candidateKey])) {
+            if (is_array($data[$candidateKey])) {
+                return $data[$candidateKey];
+            }
+            if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+                $decoded = json_decode($data[$candidateKey], true);
+                if (is_array($decoded)) {
+                    return $decoded;
+                }
+            }
+        }
+    }
+
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => $pageKey]);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+
+    return [];
 };
 
 // 1. دالة موحدة لاستخراج بيانات أي قسم متعدد اللغات بأمان تام
@@ -170,6 +202,8 @@ if ($from === 'job') {
 
 $is_admin_active = !empty($is_admin) && $is_admin === true;
 
+$rawArrivalPage = $decodeRawPageData('arrival_page');
+
 // جلب بيانات صفحة الوصول المترجمة (مع دعم arrival_data و arrival_page و page_data)
 $incomingArrivalData = $arrival_data ?? null;
 $arrival_data = [];
@@ -180,6 +214,8 @@ if (is_array($incomingArrivalData) && !empty($incomingArrivalData)) {
     } else {
         $arrival_data = $incomingArrivalData;
     }
+} elseif (isset($rawArrivalPage[$current_lang]) && is_array($rawArrivalPage[$current_lang])) {
+    $arrival_data = $rawArrivalPage[$current_lang];
 } elseif (!empty($data['arrival_data'])) {
     $arrival_data = $getLocalizedData('arrival_data', []);
 } elseif (!empty($data['arrival_page'])) {
@@ -197,6 +233,27 @@ $servicesLocalized = $getLocalizedData($serviceSectionKey, []);
 $servicesLocalized = is_array($servicesLocalized) ? $servicesLocalized : [];
 
 $matchedServiceImg = $resolveServiceSharedImage('arrival', $servicesRaw, $servicesLocalized);
+
+// استخراج صورة الهيرو الموحّدة عبر الجذر أو اللغة الحالية أو أي لغة أخرى
+$sharedArrivalHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawArrivalPage[$rootKey]) && is_string($rawArrivalPage[$rootKey]) && trim($rawArrivalPage[$rootKey]) !== '') {
+        $sharedArrivalHeroImg = trim($rawArrivalPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedArrivalHeroImg === '' && is_string($arrival_data['hero_img'] ?? null) && trim($arrival_data['hero_img']) !== '') {
+    $sharedArrivalHeroImg = trim($arrival_data['hero_img']);
+}
+if ($sharedArrivalHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawArrivalPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedArrivalHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
 ?>
 
 <!-- ================= BREADCRUMB SECTION START ================= -->
@@ -237,10 +294,7 @@ $matchedServiceImg = $resolveServiceSharedImage('arrival', $servicesRaw, $servic
     <?php endif; ?>
 
     <?php
-    $pageHeroImg = is_string($arrival_data['hero_img'] ?? null) && trim($arrival_data['hero_img']) !== ''
-        ? trim($arrival_data['hero_img'])
-        : null;
-    $rawHeroSource = $pageHeroImg ?? $matchedServiceImg;
+    $rawHeroSource = $sharedArrivalHeroImg !== '' ? $sharedArrivalHeroImg : $matchedServiceImg;
     $hero_img = get_image_url($rawHeroSource, 'assets/img/education/servicesimg9.png');
     ?>
     <div class="custom-container">

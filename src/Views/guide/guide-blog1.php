@@ -19,10 +19,6 @@ $current_dir = $current_dir ?? (($current_lang === 'ar') ? 'rtl' : 'ltr');
 
 $i18nDefaults = [
     'de' => [
-        'home'              => 'Startseite',
-        'higher_edu'        => 'Höhere Bildung',
-        'voc_training'      => 'Berufsausbildung',
-        'default_bc'        => 'Warum wählen Studierende ein Studium in Deutschland?',
         'default_title'     => 'Deutschland gehört für viele internationale Studierende zu den beliebtesten Studienzielen',
         'default_notes_ttl' => 'Sehr wichtige Hinweise',
         'default_why_ttl'   => 'Warum in Deutschland studieren?',
@@ -33,10 +29,6 @@ $i18nDefaults = [
         'edit_label'        => 'Bearbeiten',
     ],
     'en' => [
-        'home'              => 'Home',
-        'higher_edu'        => 'Higher Education',
-        'voc_training'      => 'Vocational Training',
-        'default_bc'        => 'Why Do Students Choose to Study in Germany?',
         'default_title'     => 'Germany is among the top study destinations for many international students',
         'default_notes_ttl' => 'Very Important Notes',
         'default_why_ttl'   => 'Why Study in Germany?',
@@ -47,10 +39,6 @@ $i18nDefaults = [
         'edit_label'        => 'Edit',
     ],
     'ar' => [
-        'home'              => 'الرئيسية',
-        'higher_edu'        => 'التعليم العالي',
-        'voc_training'      => 'التدريب المهني',
-        'default_bc'        => 'لماذا يختار الطلاب الدراسة في ألمانيا؟',
         'default_title'     => 'تعتبر ألمانيا من أفضل الوجهات المفضلة للدراسة لكثير من الطلبة الأجانب',
         'default_notes_ttl' => 'ملاحظات هامة جداً',
         'default_why_ttl'   => 'لماذا الدراسة في ألمانيا؟',
@@ -200,44 +188,9 @@ if ($sharedHeroPos === '') {
     $sharedHeroPos = 'center center';
 }
 
-$prefix = '/' . $current_lang;
-$from = $_GET['from'] ?? 'education';
-if ($from === 'job') {
-    $parent_url  = $prefix . '/job';
-    $parent_name = $txt['voc_training'];
-} else {
-    $parent_url  = $prefix . '/education';
-    $parent_name = $txt['higher_edu'];
-}
-
 $is_admin_active = !empty($is_admin) && $is_admin === true;
-$bc_url  = $sanitizeHref($guide_data['page_breadcrumb_url'] ?? '#', '#');
-$bc_text = (string)($guide_data['page_breadcrumb'] ?? $txt['default_bc']);
 $hero_resolved_url = get_image_url($sharedHeroImg !== '' ? $sharedHeroImg : null, 'assets/img/home/image(0).jpg');
 ?>
-
-<!-- Breadcrumb start-->
-<div class="custom-container pt-5 editable-wrapper" dir="<?php echo htmlspecialchars($current_dir, ENT_QUOTES, 'UTF-8'); ?>" style="position: relative;">
-  <div class="edit-board-box">
-    <?php if ($is_admin_active): ?>
-      <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#guideBreadcrumbModal" style="position: absolute; top: 20px; right: 20px; z-index: 10;" title="<?php echo htmlspecialchars($txt['edit_label'], ENT_QUOTES, 'UTF-8'); ?>">
-          <i class="bi bi-pencil-fill"></i>
-      </button>
-    <?php endif; ?>
-    <nav aria-label="breadcrumb">
-      <ol class="breadcrumb justify-content-start">
-        <li class="breadcrumb-item"><a href="<?php echo htmlspecialchars($prefix, ENT_QUOTES, 'UTF-8'); ?>/home"><?php echo htmlspecialchars($txt['home'], ENT_QUOTES, 'UTF-8'); ?></a></li>
-        <li class="breadcrumb-item"><a href="<?php echo htmlspecialchars($parent_url, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($parent_name, ENT_QUOTES, 'UTF-8'); ?></a></li>
-        <li class="breadcrumb-item" aria-current="page">
-          <a href="<?php echo htmlspecialchars($bc_url, ENT_QUOTES, 'UTF-8'); ?>">
-            <?php echo htmlspecialchars($bc_text, ENT_QUOTES, 'UTF-8'); ?>
-          </a>
-        </li>
-      </ol>
-    </nav>
-  </div>
-</div>
-<!-- Breadcrumb end-->
 
 <!-- custom-guide start-->
 <section class="custom-services custom-guide py-5 editable-wrapper" dir="<?php echo htmlspecialchars($current_dir, ENT_QUOTES, 'UTF-8'); ?>" style="position: relative;">

@@ -19,46 +19,46 @@ $current_dir = $current_dir ?? (($current_lang === 'ar') ? 'rtl' : 'ltr');
 
 $i18nDefaults = [
     'de' => [
-        'home'             => 'Startseite',
-        'higher_edu'       => 'Höhere Bildung',
-        'voc_training'     => 'Berufsausbildung',
-        'default_bc'       => 'Warum wählen Studierende ein Studium in Deutschland?',
-        'default_title'    => 'Deutschland gehört für viele internationale Studierende zu den beliebtesten Studienzielen',
-        'default_notes_ttl'=> 'Sehr wichtige Hinweise',
-        'default_why_ttl'  => 'Warum in Deutschland studieren?',
-        'default_why_desc' => 'Es ist ein ideales Umfeld für ehrgeizige Studierende aus aller Welt, um eine starke akademische und berufliche Zukunft aufzubauen',
-        'default_tl_ttl'   => 'Ihr Weg nach Deutschland Schritt für Schritt mit BCS',
-        'default_tl_desc'  => 'Wir begleiten Sie von der ersten Beratung bis zur Ankunft in Deutschland – so läuft der Prozess mit uns ab.',
-        'star_alt'         => 'Stern',
-        'edit_label'       => 'Bearbeiten',
+        'home'              => 'Startseite',
+        'higher_edu'        => 'Höhere Bildung',
+        'voc_training'      => 'Berufsausbildung',
+        'default_bc'        => 'Warum wählen Studierende ein Studium in Deutschland?',
+        'default_title'     => 'Deutschland gehört für viele internationale Studierende zu den beliebtesten Studienzielen',
+        'default_notes_ttl' => 'Sehr wichtige Hinweise',
+        'default_why_ttl'   => 'Warum in Deutschland studieren?',
+        'default_why_desc'  => 'Es ist ein ideales Umfeld für ehrgeizige Studierende aus aller Welt, um eine starke akademische und berufliche Zukunft aufzubauen',
+        'default_tl_ttl'    => 'Ihr Weg nach Deutschland Schritt für Schritt mit BCS',
+        'default_tl_desc'   => 'Wir begleiten Sie von der ersten Beratung bis zur Ankunft in Deutschland – so läuft der Prozess mit uns ab.',
+        'star_alt'          => 'Stern',
+        'edit_label'        => 'Bearbeiten',
     ],
     'en' => [
-        'home'             => 'Home',
-        'higher_edu'       => 'Higher Education',
-        'voc_training'     => 'Vocational Training',
-        'default_bc'       => 'Why Do Students Choose to Study in Germany?',
-        'default_title'    => 'Germany is among the top study destinations for many international students',
-        'default_notes_ttl'=> 'Very Important Notes',
-        'default_why_ttl'  => 'Why Study in Germany?',
-        'default_why_desc' => 'It provides an ideal environment for ambitious students worldwide to build a strong academic and career future',
-        'default_tl_ttl'   => 'Your Step-by-Step Journey to Germany with BCS',
-        'default_tl_desc'  => 'We guide you from initial consultation to settling in Germany — here is how the process works with us.',
-        'star_alt'         => 'Star',
-        'edit_label'       => 'Edit',
+        'home'              => 'Home',
+        'higher_edu'        => 'Higher Education',
+        'voc_training'      => 'Vocational Training',
+        'default_bc'        => 'Why Do Students Choose to Study in Germany?',
+        'default_title'     => 'Germany is among the top study destinations for many international students',
+        'default_notes_ttl' => 'Very Important Notes',
+        'default_why_ttl'   => 'Why Study in Germany?',
+        'default_why_desc'  => 'It provides an ideal environment for ambitious students worldwide to build a strong academic and career future',
+        'default_tl_ttl'    => 'Your Step-by-Step Journey to Germany with BCS',
+        'default_tl_desc'   => 'We guide you from initial consultation to settling in Germany — here is how the process works with us.',
+        'star_alt'          => 'Star',
+        'edit_label'        => 'Edit',
     ],
     'ar' => [
-        'home'             => 'الرئيسية',
-        'higher_edu'       => 'التعليم العالي',
-        'voc_training'     => 'التدريب المهني',
-        'default_bc'       => 'لماذا يختار الطلاب الدراسة في ألمانيا؟',
-        'default_title'    => 'تعتبر ألمانيا من أفضل الوجهات المفضلة للدراسة لكثير من الطلبة الأجانب',
-        'default_notes_ttl'=> 'ملاحظات هامة جداً',
-        'default_why_ttl'  => 'لماذا الدراسة في ألمانيا؟',
-        'default_why_desc' => 'إنها بيئة مثالية للطلاب الطموحين من جميع أنحاء العالم لبناء مستقبل أكاديمي ومهني قوي',
-        'default_tl_ttl'   => 'رحلتك إلى ألمانيا خطوة بخطوة مع BCS',
-        'default_tl_desc'  => 'نرشدك من أول استشارة حتى استقرارك في ألمانيا — إليك كيف تتم العملية معنا.',
-        'star_alt'         => 'نجمة',
-        'edit_label'       => 'تعديل',
+        'home'              => 'الرئيسية',
+        'higher_edu'        => 'التعليم العالي',
+        'voc_training'      => 'التدريب المهني',
+        'default_bc'        => 'لماذا يختار الطلاب الدراسة في ألمانيا؟',
+        'default_title'     => 'تعتبر ألمانيا من أفضل الوجهات المفضلة للدراسة لكثير من الطلبة الأجانب',
+        'default_notes_ttl' => 'ملاحظات هامة جداً',
+        'default_why_ttl'   => 'لماذا الدراسة في ألمانيا؟',
+        'default_why_desc'  => 'إنها بيئة مثالية للطلاب الطموحين من جميع أنحاء العالم لبناء مستقبل أكاديمي ومهني قوي',
+        'default_tl_ttl'    => 'رحلتك إلى ألمانيا خطوة بخطوة مع BCS',
+        'default_tl_desc'   => 'نرشدك من أول استشارة حتى استقرارك في ألمانيا — إليك كيف تتم العملية معنا.',
+        'star_alt'          => 'نجمة',
+        'edit_label'        => 'تعديل',
     ],
 ];
 $txt = $i18nDefaults[$current_lang];
@@ -95,17 +95,19 @@ $sanitizeSubHtml = static function (string $html): string {
 };
 
 $data = is_array($data ?? null) ? $data : [];
+$currentSettings = is_array($currentSettings ?? null) ? $currentSettings : (is_array($settings ?? null) ? $settings : []);
 $rawBlogPage = [];
 
 foreach (['guide_blog1', 'guide_data', 'guide_page', 'page_data'] as $candidateKey) {
-    if (isset($data[$candidateKey])) {
-        if (is_array($data[$candidateKey])) {
-            $rawBlogPage = $data[$candidateKey];
+    $sourceVal = $data[$candidateKey] ?? ($currentSettings[$candidateKey] ?? null);
+    if ($sourceVal !== null) {
+        if (is_array($sourceVal) && !empty($sourceVal)) {
+            $rawBlogPage = $sourceVal;
             break;
         }
-        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
-            $decoded = json_decode($data[$candidateKey], true);
-            if (is_array($decoded)) {
+        if (is_string($sourceVal) && $sourceVal !== '') {
+            $decoded = json_decode($sourceVal, true);
+            if (is_array($decoded) && !empty($decoded)) {
                 $rawBlogPage = $decoded;
                 break;
             }
@@ -117,6 +119,18 @@ if (empty($rawBlogPage) && is_array($guide_data ?? null) && !empty($guide_data))
     $rawBlogPage = $guide_data;
 } elseif (empty($rawBlogPage) && is_array($guide_page ?? null) && !empty($guide_page)) {
     $rawBlogPage = $guide_page;
+}
+
+if (empty($rawBlogPage) && function_exists('get_setting')) {
+    $settingVal = get_setting('guide_blog1', []);
+    if (is_string($settingVal) && $settingVal !== '') {
+        $decoded = json_decode($settingVal, true);
+        if (is_array($decoded)) {
+            $rawBlogPage = $decoded;
+        }
+    } elseif (is_array($settingVal)) {
+        $rawBlogPage = $settingVal;
+    }
 }
 
 if (empty($rawBlogPage)) {
@@ -138,11 +152,19 @@ if (isset($rawBlogPage[$current_lang]) && is_array($rawBlogPage[$current_lang]))
     $guide_data = $rawBlogPage[$current_lang];
 } elseif (isset($rawBlogPage['de']) && is_array($rawBlogPage['de'])) {
     $guide_data = $rawBlogPage['de'];
+} elseif (isset($rawBlogPage['en']) && is_array($rawBlogPage['en'])) {
+    $guide_data = $rawBlogPage['en'];
+} elseif (isset($rawBlogPage['ar']) && is_array($rawBlogPage['ar'])) {
+    $guide_data = $rawBlogPage['ar'];
 } elseif (is_array($guide_data ?? null)) {
     $guide_data = $guide_data;
 } else {
     $guide_data = [];
 }
+
+$sharedWhyImgs = is_array($rawBlogPage['shared_why_img'] ?? null)
+    ? $rawBlogPage['shared_why_img']
+    : (is_array($guide_data['shared_why_img'] ?? null) ? $guide_data['shared_why_img'] : []);
 
 $sharedHeroImg = '';
 foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
@@ -300,12 +322,15 @@ $hero_resolved_url = get_image_url($sharedHeroImg !== '' ? $sharedHeroImg : null
         <p class="main-p"><?php echo htmlspecialchars((string)($guide_data['why_desc'] ?? $txt['default_why_desc']), ENT_QUOTES, 'UTF-8'); ?></p>
       </div>
       <div class="row g-3">
-        <?php foreach ((is_array($guide_data['why_cards'] ?? null) ? $guide_data['why_cards'] : []) as $card): ?>
-          <?php if (!is_array($card)) continue; ?>
+        <?php foreach ((is_array($guide_data['why_cards'] ?? null) ? array_values($guide_data['why_cards']) : []) as $cIdx => $card): ?>
+          <?php
+            if (!is_array($card)) continue;
+            $rawCardImg = $card['img'] ?? ($sharedWhyImgs[$cIdx] ?? null);
+          ?>
           <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
             <div class="card choose-card h-100">
               <div class="card-body">
-                <a href="<?php echo htmlspecialchars($sanitizeHref($card['url'] ?? '#'), ENT_QUOTES, 'UTF-8'); ?>"><img src="<?php echo htmlspecialchars(get_image_url($card['img'] ?? null, 'assets/img/education/edu-services1.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars((string)($card['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" /></a>
+                <a href="<?php echo htmlspecialchars($sanitizeHref($card['url'] ?? '#'), ENT_QUOTES, 'UTF-8'); ?>"><img src="<?php echo htmlspecialchars(get_image_url($rawCardImg, 'assets/img/education/edu-services1.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars((string)($card['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" /></a>
                 <h5 class="card-title"><?php echo htmlspecialchars((string)($card['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h5>
                 <p class="card-text"><?php echo htmlspecialchars((string)($card['text'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
               </div>

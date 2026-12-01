@@ -180,7 +180,7 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-signpost-split text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-signpost-split text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($mTxt['bc_title'], ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -190,7 +190,7 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
                     <input type="hidden" name="action" value="update_arrival_breadcrumb">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-0" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['bc_name_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
@@ -217,7 +217,7 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-image text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-image text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($mTxt['hero_title'], ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -228,14 +228,14 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="arrival_data[<?php echo $current_lang; ?>][old_hero_img]" value="<?php echo htmlspecialchars($modalHeroImg, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-0" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <?php if ($modalHeroImg !== ''): ?>
                             <div class="mb-4 text-center p-3 rounded-3" style="background: #f8fafc; border: 1px dashed #cbd5e1;">
                                 <img src="<?php echo htmlspecialchars(get_image_url($modalHeroImg), ENT_QUOTES, 'UTF-8'); ?>" style="max-height: 120px; object-fit: contain; border-radius: 8px;" alt="Hero Preview">
                             </div>
                         <?php endif; ?>
-                        
+
                         <div class="mb-0 <?php echo $modal_align; ?>">
                             <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['hero_file_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
                             <input type="file" class="form-control" name="arrival_hero_img" accept="image/*">
@@ -257,7 +257,7 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-card-heading text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-card-heading text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($mTxt['main_sec_title'], ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -267,7 +267,7 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
                     <input type="hidden" name="action" value="update_arrival_main">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-0" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['main_title_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
@@ -294,7 +294,7 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-check2-circle text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-check2-circle text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($mTxt['tips_sec_title'], ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -304,7 +304,7 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
                     <input type="hidden" name="action" value="update_arrival_tips">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['tips_title_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
@@ -353,7 +353,7 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-star-fill text-warning <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-star-fill text-warning <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($mTxt['notes_sec_title'], ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -363,7 +363,7 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
                     <input type="hidden" name="action" value="update_arrival_notes">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-0 <?php echo $modal_align; ?>">
                             <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['notes_title_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
@@ -404,208 +404,223 @@ $modalNotesArr    = is_array($curArrivalData['notes'] ?? null) ? $curArrivalData
 
 <!-- Dynamic JS Engine (Gold Standard AJAX & Dynamic Rows) -->
 <script>
-const ARRIVAL_MODAL_TXT = <?php echo json_encode($mTxt, JSON_UNESCAPED_UNICODE); ?>;
-const ARRIVAL_ACTIVE_LANG = <?php echo json_encode($current_lang, JSON_UNESCAPED_UNICODE); ?>;
-const ARRIVAL_CSRF_TOKEN = <?php echo json_encode($activeCsrfToken, JSON_UNESCAPED_UNICODE); ?>;
+(() => {
+    const arrivalModalTxt = <?php echo json_encode($mTxt, JSON_UNESCAPED_UNICODE); ?>;
+    const arrivalActiveLang = <?php echo json_encode($current_lang, JSON_UNESCAPED_UNICODE); ?>;
+    const arrivalCsrfToken = <?php echo json_encode($activeCsrfToken, JSON_UNESCAPED_UNICODE); ?>;
 
-if (typeof window.removeRow !== 'function') {
-    window.removeRow = function(id) {
-        const el = document.getElementById(id);
-        if (el) el.remove();
-    };
-}
+    window.ARRIVAL_MODAL_TXT = Object.assign({}, window.ARRIVAL_MODAL_TXT || {}, arrivalModalTxt);
+    window.ARRIVAL_ACTIVE_LANG = arrivalActiveLang;
+    window.ARRIVAL_CSRF_TOKEN = arrivalCsrfToken;
 
-if (typeof window.showNotification !== 'function') {
-    window.showNotification = function(message, type = 'success', txtObj = null) {
-        const activeTxt = txtObj
-            || window.ARRIVAL_MODAL_TXT
-            || window.EDU_MODAL_TXT
-            || window.JOB_MODAL_TXT
-            || { success_title: 'OK', error_title: 'Error', warning_title: 'Notice' };
+    const escapeHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
-        const existingAlert = document.getElementById('customNotificationAlert');
-        if (existingAlert) existingAlert.remove();
+    if (typeof window.removeRow !== 'function') {
+        window.removeRow = function(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        };
+    }
 
-        let bgClass = 'alert-success';
-        let icon = 'bi-check-circle-fill';
-        let title = activeTxt.success_title;
+    if (typeof window.showNotification !== 'function') {
+        window.showNotification = function(message, type = 'success', txtObj = null) {
+            const activeTxt = txtObj
+                || window.ARRIVAL_MODAL_TXT
+                || window.EDU_MODAL_TXT
+                || window.JOB_MODAL_TXT
+                || { success_title: 'OK', error_title: 'Error', warning_title: 'Notice' };
 
-        if (type === 'danger') {
-            bgClass = 'alert-danger';
-            icon = 'bi-x-circle-fill';
-            title = activeTxt.error_title;
-        } else if (type === 'warning') {
-            bgClass = 'alert-warning';
-            icon = 'bi-exclamation-triangle-fill';
-            title = activeTxt.warning_title;
-        }
+            const existingAlert = document.getElementById('customNotificationAlert');
+            if (existingAlert) existingAlert.remove();
 
-        const alertDiv = document.createElement('div');
-        alertDiv.id = 'customNotificationAlert';
-        alertDiv.className = `alert ${bgClass} alert-dismissible fade show shadow-lg position-fixed`;
-        alertDiv.style.cssText = 'top: 30px; left: 50%; transform: translateX(-50%); z-index: 99999; min-width: 340px; border-radius: 12px; border: none;';
-        
-        alertDiv.innerHTML = `
-            <div class="d-flex align-items-center gap-2">
-                <i class="bi ${icon} fs-4"></i>
-                <div>
-                    <strong>${title}</strong>
-                    <div class="small">${message}</div>
+            let bgClass = 'alert-success';
+            let icon = 'bi-check-circle-fill';
+            let title = activeTxt.success_title;
+
+            if (type === 'danger') {
+                bgClass = 'alert-danger';
+                icon = 'bi-x-circle-fill';
+                title = activeTxt.error_title;
+            } else if (type === 'warning') {
+                bgClass = 'alert-warning';
+                icon = 'bi-exclamation-triangle-fill';
+                title = activeTxt.warning_title;
+            }
+
+            const alertDiv = document.createElement('div');
+            alertDiv.id = 'customNotificationAlert';
+            alertDiv.className = `alert ${bgClass} alert-dismissible fade show shadow-lg position-fixed`;
+            alertDiv.style.cssText = 'top: 30px; left: 50%; transform: translateX(-50%); z-index: 99999; min-width: 340px; border-radius: 12px; border: none;';
+
+            alertDiv.innerHTML = `
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi ${escapeHtml(icon)} fs-4"></i>
+                    <div>
+                        <strong>${escapeHtml(title)}</strong>
+                        <div class="small">${escapeHtml(message)}</div>
+                    </div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
-                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        `;
+            `;
 
-        document.body.appendChild(alertDiv);
+            document.body.appendChild(alertDiv);
 
-        setTimeout(() => {
-            if (alertDiv) {
-                alertDiv.classList.remove('show');
-                setTimeout(() => alertDiv.remove(), 300);
-            }
-        }, 4000);
-    };
-}
+            setTimeout(() => {
+                if (alertDiv) {
+                    alertDiv.classList.remove('show');
+                    setTimeout(() => alertDiv.remove(), 300);
+                }
+            }, 4000);
+        };
+    }
 
-function addArrivalTipRow() {
-    const container = document.getElementById('arrivalTipsContainer');
-    if (!container) return;
-    const rowUid = Date.now() + '_' + container.querySelectorAll('.arrival-tip-row-item').length;
+    function addArrivalTipRow() {
+        const container = document.getElementById('arrivalTipsContainer');
+        if (!container) return;
+        const nextIdx = container.querySelectorAll('.arrival-tip-row-item').length;
+        const rowUid = Date.now() + '_' + nextIdx;
 
-    const div = document.createElement('div');
-    div.className = 'p-3 shadow-sm arrival-tip-row-item mb-3';
-    div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
-    div.id = 'tip_row_' + rowUid;
-    div.innerHTML = `
-        <div class="row g-2 align-items-end">
-            <div class="col-11">
-                <label class="form-label fw-semibold small text-secondary">${ARRIVAL_MODAL_TXT.tips_item_lbl}</label>
-                <input type="text" class="form-control arrival-tip-input" name="arrival_data[${ARRIVAL_ACTIVE_LANG}][tips][0]" value="" required>
-            </div>
-            <div class="col-1 text-center pb-1">
-                <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${div.id}')" title="${ARRIVAL_MODAL_TXT.delete_item}">
-                    <i class="bi bi-trash"></i>
-                </button>
-            </div>
-        </div>`;
-    container.appendChild(div);
-}
+        const div = document.createElement('div');
+        div.className = 'p-3 shadow-sm arrival-tip-row-item mb-3';
+        div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
+        div.id = 'tip_row_' + rowUid;
+        div.innerHTML = `
+            <div class="row g-2 align-items-end">
+                <div class="col-11">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(arrivalModalTxt.tips_item_lbl)}</label>
+                    <input type="text" class="form-control arrival-tip-input" name="arrival_data[${escapeHtml(arrivalActiveLang)}][tips][${nextIdx}]" value="" required>
+                </div>
+                <div class="col-1 text-center pb-1">
+                    <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(arrivalModalTxt.delete_item)}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>`;
+        container.appendChild(div);
+    }
 
-function addArrivalNoteRow() {
-    const container = document.getElementById('arrivalNotesContainer');
-    if (!container) return;
-    const rowUid = Date.now() + '_' + container.querySelectorAll('.arrival-note-row-item').length;
+    function addArrivalNoteRow() {
+        const container = document.getElementById('arrivalNotesContainer');
+        if (!container) return;
+        const nextIdx = container.querySelectorAll('.arrival-note-row-item').length;
+        const rowUid = Date.now() + '_' + nextIdx;
 
-    const div = document.createElement('div');
-    div.className = 'p-3 shadow-sm arrival-note-row-item mb-3';
-    div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
-    div.id = 'note_row_' + rowUid;
-    div.innerHTML = `
-        <div class="row g-2 align-items-end">
-            <div class="col-11">
-                <label class="form-label fw-semibold small text-secondary">${ARRIVAL_MODAL_TXT.notes_item_lbl}</label>
-                <input type="text" class="form-control arrival-note-input" name="arrival_data[${ARRIVAL_ACTIVE_LANG}][notes][0]" value="" required>
-            </div>
-            <div class="col-1 text-center pb-1">
-                <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${div.id}')" title="${ARRIVAL_MODAL_TXT.delete_item}">
-                    <i class="bi bi-trash"></i>
-                </button>
-            </div>
-        </div>`;
-    container.appendChild(div);
-}
+        const div = document.createElement('div');
+        div.className = 'p-3 shadow-sm arrival-note-row-item mb-3';
+        div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
+        div.id = 'note_row_' + rowUid;
+        div.innerHTML = `
+            <div class="row g-2 align-items-end">
+                <div class="col-11">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(arrivalModalTxt.notes_item_lbl)}</label>
+                    <input type="text" class="form-control arrival-note-input" name="arrival_data[${escapeHtml(arrivalActiveLang)}][notes][${nextIdx}]" value="" required>
+                </div>
+                <div class="col-1 text-center pb-1">
+                    <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(arrivalModalTxt.delete_item)}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>`;
+        container.appendChild(div);
+    }
 
-document.addEventListener('DOMContentLoaded', function() {
-    document.getElementById('addArrivalTipBtn')?.addEventListener('click', addArrivalTipRow);
-    document.getElementById('addArrivalNoteBtn')?.addEventListener('click', addArrivalNoteRow);
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('addArrivalTipBtn')?.addEventListener('click', addArrivalTipRow);
+        document.getElementById('addArrivalNoteBtn')?.addEventListener('click', addArrivalNoteRow);
 
-    const arrivalFormIds = new Set([
-        'arrivalBreadcrumbForm',
-        'arrivalHeroForm',
-        'arrivalMainTitleForm',
-        'arrivalTipsForm',
-        'arrivalNotesForm'
-    ]);
+        const arrivalFormIds = new Set([
+            'arrivalBreadcrumbForm',
+            'arrivalHeroForm',
+            'arrivalMainTitleForm',
+            'arrivalTipsForm',
+            'arrivalNotesForm'
+        ]);
 
-    document.addEventListener('submit', async function(e) {
-        const form = e.target;
-        if (!(form instanceof HTMLFormElement) || !arrivalFormIds.has(form.id)) {
-            return;
-        }
-
-        e.preventDefault();
-        e.stopImmediatePropagation();
-
-        if (form.dataset.submitting === 'true') return;
-        form.dataset.submitting = 'true';
-
-        const submitBtn = document.querySelector(`button[form="${form.id}"][type="submit"]`)
-            || form.querySelector('button[type="submit"]');
-        if (submitBtn) submitBtn.disabled = true;
-
-        const targetLang = form.querySelector('input[name="targetLang"]')?.value || ARRIVAL_ACTIVE_LANG;
-
-        // 1. إعادة ترقيم صفوف النصائح (Tips)
-        form.querySelectorAll('.arrival-tip-row-item').forEach((row, index) => {
-            const input = row.querySelector('.arrival-tip-input');
-            if (input) {
-                input.name = `arrival_data[${targetLang}][tips][${index}]`;
-            }
-        });
-
-        // 2. إعادة ترقيم صفوف الملاحظات (Notes)
-        form.querySelectorAll('.arrival-note-row-item').forEach((row, index) => {
-            const input = row.querySelector('.arrival-note-input');
-            if (input) {
-                input.name = `arrival_data[${targetLang}][notes][${index}]`;
-            }
-        });
-
-        const formData = new FormData(form);
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-            || formData.get('csrf_token')
-            || ARRIVAL_CSRF_TOKEN;
-
-        formData.set('csrf_token', csrfToken);
-
-        try {
-            const response = await fetch('/admin/settings/save', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-Token': csrfToken,
-                    'Accept': 'application/json'
-                },
-                body: formData
-            });
-
-            const rawText = await response.text();
-            let data;
-            try {
-                data = JSON.parse(rawText);
-            } catch (parseErr) {
-                console.error('Raw Server Response:', rawText);
-                window.showNotification(ARRIVAL_MODAL_TXT.invalid_resp, 'danger', ARRIVAL_MODAL_TXT);
-                form.dataset.submitting = 'false';
-                if (submitBtn) submitBtn.disabled = false;
+        document.addEventListener('submit', async function(e) {
+            const form = e.target;
+            if (!(form instanceof HTMLFormElement) || !arrivalFormIds.has(form.id)) {
                 return;
             }
 
-            if (data.success || data.status === 'success') {
-                window.showNotification(ARRIVAL_MODAL_TXT.save_success, 'success', ARRIVAL_MODAL_TXT);
-                setTimeout(() => window.location.reload(), 800);
-            } else {
-                window.showNotification(ARRIVAL_MODAL_TXT.save_error + (data.message || ''), 'danger', ARRIVAL_MODAL_TXT);
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            if (form.dataset.submitting === 'true') return;
+            form.dataset.submitting = 'true';
+
+            const submitBtn = document.querySelector(`button[form="${form.id}"][type="submit"]`)
+                || form.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
+            const targetLang = form.querySelector('input[name="targetLang"]')?.value || arrivalActiveLang;
+
+            // 1. إعادة ترقيم صفوف النصائح (Tips)
+            form.querySelectorAll('.arrival-tip-row-item').forEach((row, index) => {
+                const input = row.querySelector('.arrival-tip-input');
+                if (input) {
+                    input.name = `arrival_data[${targetLang}][tips][${index}]`;
+                }
+            });
+
+            // 2. إعادة ترقيم صفوف الملاحظات (Notes)
+            form.querySelectorAll('.arrival-note-row-item').forEach((row, index) => {
+                const input = row.querySelector('.arrival-note-input');
+                if (input) {
+                    input.name = `arrival_data[${targetLang}][notes][${index}]`;
+                }
+            });
+
+            const formData = new FormData(form);
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                || formData.get('csrf_token')
+                || arrivalCsrfToken;
+
+            formData.set('csrf_token', csrfToken);
+
+            try {
+                const response = await fetch('/admin/settings/save', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-Token': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                });
+
+                const rawText = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (parseErr) {
+                    console.error('Raw Server Response:', rawText);
+                    window.showNotification(arrivalModalTxt.invalid_resp, 'danger', arrivalModalTxt);
+                    form.dataset.submitting = 'false';
+                    if (submitBtn) submitBtn.disabled = false;
+                    return;
+                }
+
+                if (data.success || data.status === 'success') {
+                    window.showNotification(arrivalModalTxt.save_success, 'success', arrivalModalTxt);
+                    setTimeout(() => window.location.reload(), 800);
+                } else {
+                    window.showNotification(arrivalModalTxt.save_error + (data.message || ''), 'danger', arrivalModalTxt);
+                    form.dataset.submitting = 'false';
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            } catch (err) {
+                console.error('Fetch Error:', err);
+                window.showNotification(arrivalModalTxt.network_error, 'danger', arrivalModalTxt);
                 form.dataset.submitting = 'false';
                 if (submitBtn) submitBtn.disabled = false;
             }
-        } catch (err) {
-            console.error('Fetch Error:', err);
-            window.showNotification(ARRIVAL_MODAL_TXT.network_error, 'danger', ARRIVAL_MODAL_TXT);
-            form.dataset.submitting = 'false';
-            if (submitBtn) submitBtn.disabled = false;
-        }
-    }, true);
-});
+        }, true);
+    });
+})();
 </script>

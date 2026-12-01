@@ -102,20 +102,26 @@ $getLocalizedData = function(string $settingKey, mixed $default = []) use ($curr
     return $parsed;
 };
 
-// 2. استخراج صورة خدمة محددة (مثل arrival) من قسم الخدمات الموحد (edu_services أو job_services)
+// 2. استخراج صورة خدمة محددة (مثل arrival) من قسم الخدمات الموحد (edu_services أو job_services) بدقة
 $resolveServiceSharedImage = static function (string $slugNeedle, array $servicesRaw, array $servicesLocalized): ?string {
     $sharedImgs = is_array($servicesRaw['shared_items_img'] ?? null) ? $servicesRaw['shared_items_img'] : [];
-    $items = is_array($servicesLocalized['items'] ?? null) ? $servicesLocalized['items'] : [];
+    $items = is_array($servicesLocalized['items'] ?? null) ? array_values($servicesLocalized['items']) : [];
+    $needle = strtolower(trim($slugNeedle));
 
     foreach ($items as $idx => $item) {
-        if (!is_array($item)) {
+        if (!is_array($item) || $needle === '') {
             continue;
         }
         $url = strtolower(trim((string)($item['url'] ?? '')));
-        if ($slugNeedle !== '' && str_contains($url, strtolower($slugNeedle))) {
-            $candidate = $sharedImgs[$idx] ?? ($item['img'] ?? null);
-            if (is_string($candidate) && trim($candidate) !== '') {
-                return trim($candidate);
+        $cleanUrl = trim(preg_replace('/^(edu-services|job-services|services)\//i', '', $url), '/');
+        if ($cleanUrl === $needle || str_ends_with($cleanUrl, '/' . $needle)) {
+            $itemImg = (is_string($item['img'] ?? null) && trim($item['img']) !== '') ? trim($item['img']) : null;
+            $sharedImg = (isset($sharedImgs[$idx]) && is_string($sharedImgs[$idx]) && trim($sharedImgs[$idx]) !== '')
+                ? trim($sharedImgs[$idx])
+                : null;
+            $candidate = $itemImg ?? $sharedImg;
+            if ($candidate !== null) {
+                return $candidate;
             }
         }
     }
@@ -165,9 +171,15 @@ if ($from === 'job') {
 $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 // جلب بيانات صفحة الوصول المترجمة (مع دعم arrival_data و arrival_page و page_data)
+$incomingArrivalData = $arrival_data ?? null;
 $arrival_data = [];
-if (isset($arrival_data) && is_array($arrival_data) && !empty($arrival_data)) {
-    $arrival_data = $getLocalizedData('arrival_data', $arrival_data);
+
+if (is_array($incomingArrivalData) && !empty($incomingArrivalData)) {
+    if (isset($incomingArrivalData[$current_lang]) && is_array($incomingArrivalData[$current_lang])) {
+        $arrival_data = $incomingArrivalData[$current_lang];
+    } else {
+        $arrival_data = $incomingArrivalData;
+    }
 } elseif (!empty($data['arrival_data'])) {
     $arrival_data = $getLocalizedData('arrival_data', []);
 } elseif (!empty($data['arrival_page'])) {

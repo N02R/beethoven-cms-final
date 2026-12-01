@@ -224,7 +224,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
       $why_title = $job_why['title'] ?? $txt['why_title'];
       $why_desc  = $job_why['desc'] ?? '';
-      $why_items = is_array($job_why['items'] ?? null) ? $job_why['items'] : [];
+      $why_items = is_array($job_why['items'] ?? null) ? array_values($job_why['items']) : [];
       ?>
 
       <div class="mb-5 <?php echo ($current_dir === 'rtl') ? 'text-end' : 'text-start'; ?>">
@@ -238,7 +238,9 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         <?php if (!empty($why_items)): ?>
           <?php foreach ($why_items as $wIdx => $item):
             if (!is_array($item)) continue;
-            $rawWhyImg  = $sharedWhyImgs[$wIdx] ?? ($item['img'] ?? null);
+            $rawWhyImg  = (!empty($item['img']) && is_string($item['img']))
+                ? trim($item['img'])
+                : ($sharedWhyImgs[$wIdx] ?? null);
             $item_img   = get_image_url($rawWhyImg, '');
             $item_title = $item['title'] ?? '';
             $item_desc  = $item['desc'] ?? '';
@@ -287,7 +289,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
       $prog_title = $job_programs['title'] ?? $txt['prog_title'];
       $prog_desc  = $job_programs['desc'] ?? '';
-      $prog_items = is_array($job_programs['items'] ?? null) ? $job_programs['items'] : [];
+      $prog_items = is_array($job_programs['items'] ?? null) ? array_values($job_programs['items']) : [];
       ?>
 
       <div class="mb-5 <?php echo ($current_dir === 'rtl') ? 'text-end' : 'text-start'; ?>">
@@ -301,7 +303,9 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         <?php if (!empty($prog_items)): ?>
           <?php foreach ($prog_items as $pIdx => $p):
             if (!is_array($p)) continue;
-            $rawProgImg    = $sharedProgImgs[$pIdx] ?? ($p['img'] ?? null);
+            $rawProgImg    = (!empty($p['img']) && is_string($p['img']))
+                ? trim($p['img'])
+                : ($sharedProgImgs[$pIdx] ?? null);
             $item_img      = get_image_url($rawProgImg, '');
             $item_title    = $p['title'] ?? '';
             $item_desc     = $p['desc'] ?? '';
@@ -363,7 +367,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
       $timeline_title = $job_timeline['title'] ?? $txt['timeline_title'];
       $timeline_desc  = $job_timeline['desc'] ?? '';
       $rawSteps       = $job_timeline['steps'] ?? ($job_timeline['items'] ?? []);
-      $steps_items    = is_array($rawSteps) ? $rawSteps : [];
+      $steps_items    = is_array($rawSteps) ? array_values($rawSteps) : [];
       ?>
 
       <div class="mb-5 <?php echo ($current_dir === 'rtl') ? 'text-end' : 'text-start'; ?>">
@@ -381,7 +385,10 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
             if (!is_array($step)) continue;
             $stepIndex = (int)$idx + 1;
             $defaultIcon = 'assets/img/vector/Grouptime' . $stepIndex . '.png';
-            $rawStepImg  = $sharedStepImgs[$idx] ?? ($step['icon'] ?? ($step['img'] ?? null));
+            $stepImgCandidate = $step['icon'] ?? ($step['img'] ?? null);
+            $rawStepImg  = (is_string($stepImgCandidate) && trim($stepImgCandidate) !== '')
+                ? trim($stepImgCandidate)
+                : ($sharedStepImgs[$idx] ?? null);
             $preparedSteps[] = [
                 'num'            => sprintf('%02d', $stepIndex),
                 'dot_class'      => $dots[(int)$idx % count($dots)],
@@ -460,7 +467,11 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
       $services_title = $job_services['title'] ?? ($job_services['section_title'] ?? $txt['services_title']);
       $services_desc  = $job_services['desc'] ?? ($job_services['section_subtitle'] ?? '');
-      $services_items = is_array($job_services['items'] ?? null) ? $job_services['items'] : [];
+      $services_items = is_array($job_services['items'] ?? null) ? array_values($job_services['items']) : [];
+
+      $rawLangItems = is_array($jobServicesRaw[$current_lang]['items'] ?? null)
+          ? array_values($jobServicesRaw[$current_lang]['items'])
+          : $services_items;
       ?>
 
       <div class="mb-5 <?php echo ($current_dir === 'rtl') ? 'text-end' : 'text-start'; ?>">
@@ -475,7 +486,24 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
           <?php foreach ($services_items as $sIdx => $item):
               if (!is_array($item)) continue;
               $final_url  = $buildLocalizedUrl($item['url'] ?? '#', true, 'job');
-              $rawSrvImg  = $sharedSrvImgs[$sIdx] ?? ($item['img'] ?? null);
+              $itemUrlKey = trim((string)($item['url'] ?? ''));
+
+              $matchedSharedIdx = $sIdx;
+              if ($itemUrlKey !== '' && (!isset($rawLangItems[$sIdx]) || trim((string)($rawLangItems[$sIdx]['url'] ?? '')) !== $itemUrlKey)) {
+                  foreach ($rawLangItems as $rIdx => $rItem) {
+                      if (is_array($rItem) && trim((string)($rItem['url'] ?? '')) === $itemUrlKey) {
+                          $matchedSharedIdx = $rIdx;
+                          break;
+                      }
+                  }
+              }
+
+              $itemImgStr   = (is_string($item['img'] ?? null) && trim($item['img']) !== '') ? trim($item['img']) : null;
+              $sharedImgStr = (isset($sharedSrvImgs[$matchedSharedIdx]) && is_string($sharedSrvImgs[$matchedSharedIdx]) && trim($sharedSrvImgs[$matchedSharedIdx]) !== '')
+                  ? trim($sharedSrvImgs[$matchedSharedIdx])
+                  : null;
+
+              $rawSrvImg  = $itemImgStr ?? $sharedImgStr;
               $bg_img     = get_image_url($rawSrvImg, 'assets/img/home/education.jpg');
               $item_title = $item['title'] ?? '';
           ?>

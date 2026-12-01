@@ -13,29 +13,29 @@ class JobSettingsService
     private const DEFAULT_HERO_IMG = 'assets/img/job/jobhero.png';
 
     /**
-     * خريطة ربط مفاتيح الصفحات في جدول pages بـ slugs وعناوين الخدمات في edu_services / job_services
+     * خريطة ربط مفاتيح الصفحات في جدول pages بـ slugs الخدمات في edu_services / job_services
      */
     private const PAGE_SERVICE_SLUGS = [
-        'arrival_page'             => ['arrival', 'ankunft', 'flughafen', 'استقبال', 'وصول'],
-        'bachelor_package_page'    => ['bachelor', 'bachelor-package', 'بكالوريوس'],
-        'check_page'               => ['check', 'zeugnis', 'شهادت', 'تحقق'],
-        'courses_page'             => ['courses', 'vorbereitung', 'تحضيرية'],
-        'coverletter_page'         => ['coverletter', 'anschreiben', 'خطاب الطلب', 'طلب'],
-        'cv_page'                  => ['cv', 'lebenslauf', 'السيرة الذاتية'],
-        'englishlang_page'         => ['englishlang', 'english', 'الإنجليزية'],
-        'financial_page'           => ['financial', 'finanzierung', 'الضمانات المالية', 'المغلق'],
-        'foundation_page'          => ['foundation', 'studienkolleg', 'التأسيسية'],
-        'general_page'             => ['general', 'visa', 'visum', 'التأشيرة'],
-        'germanlang_page'          => ['germanlang', 'german', 'الألمانية'],
-        'health_page'              => ['health', 'krankenversicherung', 'التأمين الصحي'],
-        'living_page'              => ['living', 'lebenshaltungskosten', 'المعيشة'],
-        'medical_packages_page'    => ['medical', 'medizin', 'الطبي'],
-        'job_agreements_page'      => ['job-agreements', 'agreements', 'اتفاقيات'],
-        'medical_specialties_page' => ['medical-specialties', 'specialties', 'التخصصات الطبية'],
-        'motivation_page'          => ['motivitionletter', 'motivationletter', 'motivationsschreiben', 'الدافع'],
-        'offers_page'              => ['offers', 'angebote', 'العروض'],
-        'pricelist_page'           => ['services-cost', 'pricelist', 'preisliste', 'الأسعار'],
-        'vocational_page'          => ['vocational', 'ausbildung', 'المهني'],
+        'arrival_page'             => ['arrival', 'ankunft', 'flughafen'],
+        'bachelor_package_page'    => ['bachelor', 'bachelor-package'],
+        'check_page'               => ['check', 'zeugnis'],
+        'courses_page'             => ['courses', 'vorbereitung'],
+        'coverletter_page'         => ['coverletter', 'anschreiben'],
+        'cv_page'                  => ['cv', 'lebenslauf'],
+        'englishlang_page'         => ['englishlang', 'english'],
+        'financial_page'           => ['financial', 'finanzierung'],
+        'foundation_page'          => ['foundation', 'studienkolleg'],
+        'general_page'             => ['general', 'visa', 'visum'],
+        'germanlang_page'          => ['germanlang', 'german'],
+        'health_page'              => ['health', 'krankenversicherung'],
+        'living_page'              => ['living', 'lebenshaltungskosten'],
+        'medical_packages_page'    => ['medical', 'medizin'],
+        'job_agreements_page'      => ['job-agreements', 'agreements'],
+        'medical_specialties_page' => ['medical-specialties', 'specialties'],
+        'motivation_page'          => ['motivitionletter', 'motivationletter', 'motivationsschreiben'],
+        'offers_page'              => ['offers', 'angebote'],
+        'pricelist_page'           => ['services-cost', 'pricelist', 'preisliste'],
+        'vocational_page'          => ['vocational', 'ausbildung'],
     ];
 
     private string $rootPath;
@@ -85,7 +85,7 @@ class JobSettingsService
                 : ($currentLangImg !== '' ? $currentLangImg : self::DEFAULT_HERO_IMG);
 
             $submittedOldImg = (string)($postedHero['old_img'] ?? ($_POST['old_job_hero_img'] ?? $dbOldImg));
-            $heroImg = $this->handleImageField('job_hero_img', $submittedOldImg, $dbOldImg);
+            $heroImg = $this->handleImageField(['job_hero_img'], $submittedOldImg, $dbOldImg);
             if ($heroImg === '') {
                 $heroImg = self::DEFAULT_HERO_IMG;
             }
@@ -121,7 +121,7 @@ class JobSettingsService
 
             $existingTitle = (string)($currentLangData['title'] ?? '');
             $existingDesc  = (string)($currentLangData['desc'] ?? '');
-            $existingItems = is_array($currentLangData['items'] ?? null) ? $currentLangData['items'] : [];
+            $existingItems = is_array($currentLangData['items'] ?? null) ? array_values($currentLangData['items']) : [];
             $existingSharedImgs = is_array($allLangs['shared_items_img'] ?? null) ? $allLangs['shared_items_img'] : [];
 
             $postedWhy = is_array($_POST['job_why'][$targetLang] ?? null)
@@ -139,18 +139,22 @@ class JobSettingsService
 
             if (is_array($rawItems)) {
                 $idxCounter = 0;
-                foreach ($rawItems as $item) {
+                foreach ($rawItems as $rawKey => $item) {
                     if (!is_array($item)) {
                         continue;
                     }
+                    $origKey = is_numeric($rawKey) ? (string)(int)$rawKey : (string)$idxCounter;
                     $dbOldImg = $this->sanitizeImagePath((string)(
                         $existingSharedImgs[$idxCounter]
                         ?? ($existingItems[$idxCounter]['img'] ?? '')
                     ));
-                    $oldImg   = (string)($item['img'] ?? ($item['old_img'] ?? $dbOldImg));
-                    $img      = $this->handleImageField('job_why_img_' . $idxCounter, $oldImg, $dbOldImg);
+                    $oldImg   = (string)($item['old_img'] ?? ($item['img'] ?? $dbOldImg));
+                    $img      = $this->handleImageField([
+                        'job_why_img_' . $idxCounter,
+                        'job_why_img_' . $origKey,
+                    ], $oldImg, $dbOldImg);
 
-                    $sharedItemsImg[$idxCounter] = $img;
+                    $sharedItemsImg[] = $img;
                     $finalItems[] = [
                         'title' => trim((string)($item['title'] ?? '')),
                         'desc'  => trim((string)($item['desc'] ?? '')),
@@ -181,7 +185,7 @@ class JobSettingsService
 
             $existingTitle = (string)($currentLangData['title'] ?? '');
             $existingDesc  = (string)($currentLangData['desc'] ?? '');
-            $existingItems = is_array($currentLangData['items'] ?? null) ? $currentLangData['items'] : [];
+            $existingItems = is_array($currentLangData['items'] ?? null) ? array_values($currentLangData['items']) : [];
             $existingSharedImgs = is_array($allLangs['shared_items_img'] ?? null) ? $allLangs['shared_items_img'] : [];
 
             $postedPrograms = is_array($_POST['job_programs'][$targetLang] ?? null)
@@ -199,21 +203,26 @@ class JobSettingsService
 
             if (is_array($rawPrograms)) {
                 $idxCounter = 0;
-                foreach ($rawPrograms as $item) {
+                foreach ($rawPrograms as $rawKey => $item) {
                     if (!is_array($item)) {
                         continue;
                     }
+                    $origKey = is_numeric($rawKey) ? (string)(int)$rawKey : (string)$idxCounter;
                     $dbOldImg = $this->sanitizeImagePath((string)(
                         $existingSharedImgs[$idxCounter]
                         ?? ($existingItems[$idxCounter]['img'] ?? '')
                     ));
-                    $oldImg   = (string)($item['img'] ?? ($item['old_img'] ?? $dbOldImg));
-                    $img      = $this->handleImageField('prog_img_' . $idxCounter, $oldImg, $dbOldImg);
+                    $oldImg   = (string)($item['old_img'] ?? ($item['img'] ?? $dbOldImg));
+                    $img      = $this->handleImageField([
+                        'prog_img_' . $idxCounter,
+                        'prog_img_' . $origKey,
+                        'job_prog_img_' . $idxCounter,
+                    ], $oldImg, $dbOldImg);
 
                     $isDarkVal = $item['is_dark'] ?? false;
                     $isDark = ($isDarkVal === true || $isDarkVal === '1' || $isDarkVal === 1 || $isDarkVal === 'on');
 
-                    $sharedItemsImg[$idxCounter] = $img;
+                    $sharedItemsImg[] = $img;
                     $finalPrograms[] = [
                         'title'    => trim((string)($item['title'] ?? '')),
                         'desc'     => trim((string)($item['desc'] ?? '')),
@@ -248,8 +257,8 @@ class JobSettingsService
             $existingTitle = (string)($currentLangData['title'] ?? '');
             $existingDesc  = (string)($currentLangData['desc'] ?? '');
             $existingItems = is_array($currentLangData['steps'] ?? null)
-                ? $currentLangData['steps']
-                : (is_array($currentLangData['items'] ?? null) ? $currentLangData['items'] : []);
+                ? array_values($currentLangData['steps'])
+                : (is_array($currentLangData['items'] ?? null) ? array_values($currentLangData['items']) : []);
             $existingSharedImgs = is_array($allLangs['shared_steps_img'] ?? null) ? $allLangs['shared_steps_img'] : [];
 
             $postedTimeline = is_array($_POST['job_timeline'][$targetLang] ?? null)
@@ -266,16 +275,21 @@ class JobSettingsService
 
             if (is_array($rawSteps)) {
                 $idxCounter = 0;
-                foreach ($rawSteps as $item) {
+                foreach ($rawSteps as $rawKey => $item) {
                     if (!is_array($item)) {
                         continue;
                     }
+                    $origKey = is_numeric($rawKey) ? (string)(int)$rawKey : (string)$idxCounter;
                     $dbOldIcon = $this->sanitizeImagePath((string)(
                         $existingSharedImgs[$idxCounter]
                         ?? ($existingItems[$idxCounter]['icon'] ?? '')
                     ));
-                    $oldIcon   = (string)($item['icon'] ?? ($item['old_icon'] ?? $dbOldIcon));
-                    $icon      = $this->handleImageField('steps_icon_' . $idxCounter, $oldIcon, $dbOldIcon);
+                    $oldIcon   = (string)($item['old_icon'] ?? ($item['icon'] ?? $dbOldIcon));
+                    $icon      = $this->handleImageField([
+                        'steps_icon_' . $idxCounter,
+                        'steps_icon_' . $origKey,
+                        'job_steps_icon_' . $idxCounter,
+                    ], $oldIcon, $dbOldIcon);
 
                     $finalSteps[] = [
                         'title'    => trim((string)($item['title'] ?? '')),
@@ -291,8 +305,8 @@ class JobSettingsService
             }
 
             $sharedStepsImg = [];
-            foreach ($finalSteps as $sIdx => $stepRow) {
-                $sharedStepsImg[$sIdx] = (string)($stepRow['icon'] ?? '');
+            foreach ($finalSteps as $stepRow) {
+                $sharedStepsImg[] = (string)($stepRow['icon'] ?? '');
             }
 
             $allLangs['shared_steps_img'] = $sharedStepsImg;
@@ -316,7 +330,7 @@ class JobSettingsService
 
             $existingTitle = (string)($currentLangData['title'] ?? ($currentLangData['section_title'] ?? ''));
             $existingDesc  = (string)($currentLangData['desc'] ?? ($currentLangData['section_subtitle'] ?? ''));
-            $existingItems = is_array($currentLangData['items'] ?? null) ? $currentLangData['items'] : [];
+            $existingItems = is_array($currentLangData['items'] ?? null) ? array_values($currentLangData['items']) : [];
             $existingSharedImgs = is_array($allLangs['shared_items_img'] ?? null) ? $allLangs['shared_items_img'] : [];
 
             $postedServices = is_array($_POST['job_services'][$targetLang] ?? null)
@@ -336,21 +350,43 @@ class JobSettingsService
 
             if (is_array($rawItems)) {
                 $idxCounter = 0;
-                foreach ($rawItems as $item) {
+                foreach ($rawItems as $rawKey => $item) {
                     if (!is_array($item)) {
                         continue;
                     }
-                    $dbOldImg = $this->sanitizeImagePath((string)(
-                        $existingSharedImgs[$idxCounter]
-                        ?? ($existingItems[$idxCounter]['img'] ?? '')
-                    ));
-                    $oldImg   = (string)($item['img'] ?? ($item['old_img'] ?? $dbOldImg));
-                    $img      = $this->handleImageField('srv_img_' . $idxCounter, $oldImg, $dbOldImg);
+                    $origKey = is_numeric($rawKey) ? (string)(int)$rawKey : (string)$idxCounter;
+                    $cleanUrl = $this->sanitizeLinkUrl((string)($item['url'] ?? '#'));
 
-                    $sharedItemsImg[$idxCounter] = $img;
+                    $matchedExistingImg = '';
+                    if ($cleanUrl !== '' && $cleanUrl !== '#') {
+                        foreach ($existingItems as $eIdx => $eItem) {
+                            if (is_array($eItem) && trim((string)($eItem['url'] ?? '')) === $cleanUrl) {
+                                $matchedExistingImg = $this->sanitizeImagePath((string)(
+                                    $existingSharedImgs[$eIdx] ?? ($eItem['img'] ?? '')
+                                ));
+                                break;
+                            }
+                        }
+                    }
+
+                    $dbOldImg = $matchedExistingImg !== ''
+                        ? $matchedExistingImg
+                        : $this->sanitizeImagePath((string)(
+                            $existingSharedImgs[$idxCounter]
+                            ?? ($existingItems[$idxCounter]['img'] ?? '')
+                        ));
+
+                    $oldImg = (string)($item['old_img'] ?? ($item['img'] ?? $dbOldImg));
+                    $img    = $this->handleImageField([
+                        'srv_img_' . $idxCounter,
+                        'srv_img_' . $origKey,
+                        'job_service_img_' . $idxCounter,
+                    ], $oldImg, $dbOldImg);
+
+                    $sharedItemsImg[] = $img;
                     $finalItems[] = [
                         'title' => trim((string)($item['title'] ?? '')),
-                        'url'   => $this->sanitizeLinkUrl((string)($item['url'] ?? '#')),
+                        'url'   => $cleanUrl,
                         'img'   => $img,
                     ];
                     $idxCounter++;
@@ -367,9 +403,9 @@ class JobSettingsService
             ];
 
             $this->syncSharedArrayToOtherLangs($allLangs, $targetLang, 'items', 'img', $sharedItemsImg);
+            $this->saveSetting($pdo, 'job_services', $allLangs);
             $this->syncServiceHeroImageInPages($pdo, $finalItems, $sharedItemsImg);
             $this->queueOrphanedListImagesForDeletion($allLangs, 'items', 'img', $sharedItemsImg);
-            $this->saveSetting($pdo, 'job_services', $allLangs);
         }
 
         $this->flushDeletedFiles();
@@ -391,16 +427,16 @@ class JobSettingsService
                 continue;
             }
 
-            $haystack = strtolower(trim((string)($item['url'] ?? '') . ' ' . (string)($item['title'] ?? '')));
-            if ($haystack === '') {
+            $urlPath = strtolower(trim((string)($item['url'] ?? '')));
+            if ($urlPath === '' || $urlPath === '#') {
                 continue;
             }
 
-            foreach (self::PAGE_SERVICE_SLUGS as $pageKey => $keywords) {
+            foreach (self::PAGE_SERVICE_SLUGS as $pageKey => $slugs) {
                 $matched = false;
-                foreach ($keywords as $kw) {
-                    $needle = strtolower(trim((string)$kw));
-                    if ($needle !== '' && str_contains($haystack, $needle)) {
+                foreach ($slugs as $slug) {
+                    $needle = strtolower(trim((string)$slug));
+                    if ($needle !== '' && (str_ends_with($urlPath, '/' . $needle) || $urlPath === $needle || str_contains($urlPath, $needle))) {
                         $matched = true;
                         break;
                     }
@@ -594,16 +630,26 @@ class JobSettingsService
         ]);
     }
 
-    private function handleImageField(string $fileInputKey, string $submittedOldPath, string $dbOldPath): string
+    /**
+     * @param string[] $fileInputKeys
+     */
+    private function handleImageField(array $fileInputKeys, string $submittedOldPath, string $dbOldPath): string
     {
         $safeOld = $this->sanitizeImagePath($submittedOldPath !== '' ? $submittedOldPath : $dbOldPath);
 
-        if (isset($_FILES[$fileInputKey]) && is_array($_FILES[$fileInputKey]) && ($_FILES[$fileInputKey]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
-            $filename = $this->imageUploader->processAndUploadFile((string)$_FILES[$fileInputKey]['tmp_name']);
-            if ($dbOldPath !== '' && str_starts_with(ltrim($dbOldPath, '/'), 'assets/uploads/')) {
-                $this->filesToDelete[] = ltrim($dbOldPath, '/');
+        foreach ($fileInputKeys as $fileInputKey) {
+            if (
+                isset($_FILES[$fileInputKey])
+                && is_array($_FILES[$fileInputKey])
+                && ($_FILES[$fileInputKey]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK
+                && !empty($_FILES[$fileInputKey]['tmp_name'])
+            ) {
+                $filename = $this->imageUploader->processAndUploadFile((string)$_FILES[$fileInputKey]['tmp_name']);
+                if ($dbOldPath !== '' && str_starts_with(ltrim($dbOldPath, '/'), 'assets/uploads/')) {
+                    $this->filesToDelete[] = ltrim($dbOldPath, '/');
+                }
+                return 'assets/uploads/' . $filename;
             }
-            return 'assets/uploads/' . $filename;
         }
 
         return $safeOld;

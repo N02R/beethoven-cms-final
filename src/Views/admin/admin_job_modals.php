@@ -206,7 +206,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-briefcase-fill text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-briefcase-fill text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($lang['manage_job_hero'] ?? 'Edit Job Hero', ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -216,7 +216,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
                     <input type="hidden" name="action" value="update_job_hero">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($lang['title'] ?? 'Title', ENT_QUOTES, 'UTF-8'); ?></label>
@@ -267,7 +267,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-question-circle-fill text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-question-circle-fill text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($lang['manage_job_why'] ?? 'Manage Why Job', ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -277,7 +277,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
                     <input type="hidden" name="action" value="update_job_why">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="form-label small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($lang['title'] ?? 'Section Title', ENT_QUOTES, 'UTF-8'); ?></label>
@@ -290,7 +290,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
                     </div>
 
                     <div id="jobWhyContainer" class="d-flex flex-column gap-3">
-                        <?php foreach ($modalWhyItems as $index => $item): 
+                        <?php foreach ($modalWhyItems as $index => $item):
                             if (!is_array($item)) continue;
                             $wTitle = (string)($item['title'] ?? '');
                             $wDesc  = (string)($item['desc'] ?? '');
@@ -350,7 +350,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-journal-bookmark-fill text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-journal-bookmark-fill text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($lang['manage_job_programs'] ?? 'Manage Training Programs', ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -360,7 +360,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
                     <input type="hidden" name="action" value="update_job_programs">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="form-label small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($lang['title'] ?? 'Section Title', ENT_QUOTES, 'UTF-8'); ?></label>
@@ -373,7 +373,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
                     </div>
 
                     <div id="jobProgramContainer" class="d-flex flex-column gap-3">
-                        <?php foreach ($modalProgItems as $index => $prog): 
+                        <?php foreach ($modalProgItems as $index => $prog):
                             if (!is_array($prog)) continue;
                             $pTitle   = (string)($prog['title'] ?? '');
                             $pDesc    = (string)($prog['desc'] ?? '');
@@ -456,7 +456,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-diagram-3-fill text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-diagram-3-fill text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($lang['manage_job_timeline'] ?? 'Manage Job Timeline', ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -466,7 +466,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
                     <input type="hidden" name="action" value="update_job_timeline">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="form-label small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($lang['title'] ?? 'Section Title', ENT_QUOTES, 'UTF-8'); ?></label>
@@ -479,7 +479,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
                     </div>
 
                     <div id="jobTimelineContainer" class="d-flex flex-column gap-3">
-                        <?php foreach ($modalTimelineSteps as $index => $step): 
+                        <?php foreach ($modalTimelineSteps as $index => $step):
                             if (!is_array($step)) continue;
                             $sTitle    = (string)($step['title'] ?? '');
                             $sSubtitle = (string)($step['subtitle'] ?? '');
@@ -552,7 +552,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-grid-fill text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-grid-fill text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($lang['manage_job_services'] ?? 'Manage Job Services', ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -562,7 +562,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
                     <input type="hidden" name="action" value="update_job_services">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="form-label small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($lang['title'] ?? 'Section Title', ENT_QUOTES, 'UTF-8'); ?></label>
@@ -575,7 +575,7 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
                     </div>
 
                     <div id="jobServicesContainer" class="d-flex flex-column gap-3">
-                        <?php foreach ($modalServicesItems as $index => $item): 
+                        <?php foreach ($modalServicesItems as $index => $item):
                             if (!is_array($item)) continue;
                             $srvTitle = (string)($item['title'] ?? '');
                             $srvUrl   = (string)($item['url'] ?? '');
@@ -630,380 +630,401 @@ $modalServicesItems = is_array($curJobServices['items'] ?? null) ? $curJobServic
 </div>
 
 <script>
-const JOB_MODAL_TXT = <?php echo json_encode($mTxt, JSON_UNESCAPED_UNICODE); ?>;
-const JOB_ACTIVE_LANG = <?php echo json_encode($current_lang, JSON_UNESCAPED_UNICODE); ?>;
-const JOB_CSRF_TOKEN = <?php echo json_encode($activeCsrfToken, JSON_UNESCAPED_UNICODE); ?>;
+(() => {
+    const jobModalTxt = <?php echo json_encode($mTxt, JSON_UNESCAPED_UNICODE); ?>;
+    const jobActiveLang = <?php echo json_encode($current_lang, JSON_UNESCAPED_UNICODE); ?>;
+    const jobCsrfToken = <?php echo json_encode($activeCsrfToken, JSON_UNESCAPED_UNICODE); ?>;
 
-if (typeof window.removeRow !== 'function') {
-    window.removeRow = function(id) {
-        const el = document.getElementById(id);
-        if (el) el.remove();
-    };
-}
+    window.JOB_MODAL_TXT = Object.assign({}, window.JOB_MODAL_TXT || {}, jobModalTxt);
+    window.JOB_ACTIVE_LANG = jobActiveLang;
+    window.JOB_CSRF_TOKEN = jobCsrfToken;
 
-if (typeof window.showNotification !== 'function') {
-    window.showNotification = function(message, type = 'success', txtObj = null) {
-        const activeTxt = txtObj
-            || window.JOB_MODAL_TXT
-            || window.EDU_MODAL_TXT
-            || window.ARRIVAL_MODAL_TXT
-            || { success_title: 'OK', error_title: 'Error', warning_title: 'Notice' };
+    const escapeHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
-        const existingAlert = document.getElementById('customNotificationAlert');
-        if (existingAlert) existingAlert.remove();
-
-        let bgClass = 'alert-success';
-        let icon = 'bi-check-circle-fill';
-        let title = activeTxt.success_title;
-
-        if (type === 'danger') {
-            bgClass = 'alert-danger';
-            icon = 'bi-x-circle-fill';
-            title = activeTxt.error_title;
-        } else if (type === 'warning') {
-            bgClass = 'alert-warning';
-            icon = 'bi-exclamation-triangle-fill';
-            title = activeTxt.warning_title;
-        }
-
-        const alertDiv = document.createElement('div');
-        alertDiv.id = 'customNotificationAlert';
-        alertDiv.className = `alert ${bgClass} alert-dismissible fade show shadow-lg position-fixed`;
-        alertDiv.style.cssText = 'top: 30px; left: 50%; transform: translateX(-50%); z-index: 99999; min-width: 340px; border-radius: 12px; border: none;';
-        
-        alertDiv.innerHTML = `
-            <div class="d-flex align-items-center gap-2">
-                <i class="bi ${icon} fs-4"></i>
-                <div>
-                    <strong>${title}</strong>
-                    <div class="small">${message}</div>
-                </div>
-                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        `;
-
-        document.body.appendChild(alertDiv);
-
-        setTimeout(() => {
-            if (alertDiv) {
-                alertDiv.classList.remove('show');
-                setTimeout(() => alertDiv.remove(), 300);
-            }
-        }, 4000);
-    };
-}
-
-function addJobWhyRow() {
-    const container = document.getElementById('jobWhyContainer');
-    if (!container) return;
-    const nextIdx = container.querySelectorAll('.job-why-row-item').length;
-    const rowUid = Date.now() + '_' + nextIdx;
-
-    const div = document.createElement('div');
-    div.className = 'p-3 shadow-sm job-why-row-item mb-3';
-    div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
-    div.id = 'job_why_row_' + rowUid;
-    div.innerHTML = `
-        <div class="row g-2 mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_why_title}</label>
-                <input type="text" class="form-control job-why-title" name="job_why[${JOB_ACTIVE_LANG}][items][${nextIdx}][title]">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_why_desc}</label>
-                <input type="text" class="form-control job-why-desc" name="job_why[${JOB_ACTIVE_LANG}][items][${nextIdx}][desc]">
-            </div>
-        </div>
-        <div class="row g-2 align-items-end">
-            <div class="col-11">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_why_image}</label>
-                <input type="file" class="form-control job-why-file" name="job_why_img_${nextIdx}" accept="image/*">
-            </div>
-            <input type="hidden" class="job-why-old-img" name="job_why[${JOB_ACTIVE_LANG}][items][${nextIdx}][old_img]" value="">
-            <div class="col-1 text-center pb-1">
-                <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${div.id}')" title="${JOB_MODAL_TXT.delete_item}"><i class="bi bi-trash"></i></button>
-            </div>
-        </div>`;
-    container.appendChild(div);
-}
-
-function addJobProgramRow() {
-    const container = document.getElementById('jobProgramContainer');
-    if (!container) return;
-    const nextIdx = container.querySelectorAll('.job-prog-row-item').length;
-    const rowUid = Date.now() + '_' + nextIdx;
-
-    const div = document.createElement('div');
-    div.className = 'p-3 shadow-sm job-prog-row-item mb-3';
-    div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
-    div.id = 'prog_row_' + rowUid;
-    div.innerHTML = `
-        <div class="row g-2 mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.prog_title}</label>
-                <input type="text" class="form-control prog-title" name="job_programs[${JOB_ACTIVE_LANG}][items][${nextIdx}][title]">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.prog_btn_text}</label>
-                <input type="text" class="form-control prog-btn-text" name="job_programs[${JOB_ACTIVE_LANG}][items][${nextIdx}][btn_text]">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.prog_btn_url}</label>
-                <input type="text" class="form-control prog-btn-url" name="job_programs[${JOB_ACTIVE_LANG}][items][${nextIdx}][btn_url]" value="#">
-            </div>
-        </div>
-        <div class="row g-2 mb-3">
-            <div class="col-12">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.prog_desc}</label>
-                <textarea class="form-control prog-desc" name="job_programs[${JOB_ACTIVE_LANG}][items][${nextIdx}][desc]" rows="2" style="height: auto; padding: 12px 16px;"></textarea>
-            </div>
-        </div>
-        <div class="row g-2 align-items-end mb-3">
-            <div class="col-11">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.prog_image}</label>
-                <input type="file" class="form-control prog-file" name="prog_img_${nextIdx}" accept="image/*">
-            </div>
-            <input type="hidden" class="prog-old-img" name="job_programs[${JOB_ACTIVE_LANG}][items][${nextIdx}][old_img]" value="">
-            <div class="col-1 text-center pb-1">
-                <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${div.id}')" title="${JOB_MODAL_TXT.delete_prog}"><i class="bi bi-trash"></i></button>
-            </div>
-        </div>
-        <div class="row g-2">
-            <div class="col-12">
-                <div class="form-check form-switch p-2 ps-4 bg-light rounded-3 border">
-                    <input class="form-check-input prog-dark-check ms-0 me-2" type="checkbox" name="job_programs[${JOB_ACTIVE_LANG}][items][${nextIdx}][is_dark]" value="1">
-                    <label class="form-check-label small text-secondary fw-semibold cursor-pointer">${JOB_MODAL_TXT.prog_dark}</label>
-                </div>
-            </div>
-        </div>`;
-    container.appendChild(div);
-}
-
-function addJobStepRow() {
-    const container = document.getElementById('jobTimelineContainer');
-    if (!container) return;
-
-    const currentRows = container.querySelectorAll('.job-step-row-item').length;
-    if (currentRows >= 6) {
-        window.showNotification(JOB_MODAL_TXT.max_steps_warn, 'warning', JOB_MODAL_TXT);
-        return;
+    if (typeof window.removeRow !== 'function') {
+        window.removeRow = function(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        };
     }
 
-    const rowUid = Date.now() + '_' + currentRows;
-    const div = document.createElement('div');
-    div.className = 'p-3 shadow-sm job-step-row-item mb-3';
-    div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
-    div.id = 'job_step_row_' + rowUid;
-    div.innerHTML = `
-        <div class="row g-2 mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_step_title}</label>
-                <input type="text" class="form-control job-step-title" name="job_timeline[${JOB_ACTIVE_LANG}][steps][${currentRows}][title]">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_step_subtitle}</label>
-                <input type="text" class="form-control job-step-subtitle" name="job_timeline[${JOB_ACTIVE_LANG}][steps][${currentRows}][subtitle]">
-            </div>
-        </div>
-        <div class="row g-2 mb-3">
-            <div class="col-md-9">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_step_desc}</label>
-                <input type="text" class="form-control job-step-desc" name="job_timeline[${JOB_ACTIVE_LANG}][steps][${currentRows}][desc]">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_step_order}</label>
-                <input type="number" class="form-control job-step-order" name="job_timeline[${JOB_ACTIVE_LANG}][steps][${currentRows}][order]" value="${currentRows}">
-            </div>
-        </div>
-        <div class="row g-2 align-items-end">
-            <div class="col-11">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_step_icon}</label>
-                <input type="file" class="form-control job-step-file" name="steps_icon_${currentRows}" accept="image/*">
-            </div>
-            <input type="hidden" class="job-step-old-icon" name="job_timeline[${JOB_ACTIVE_LANG}][steps][${currentRows}][old_icon]" value="">
-            <div class="col-1 text-center pb-1">
-                <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${div.id}')" title="${JOB_MODAL_TXT.delete_job_step}"><i class="bi bi-trash"></i></button>
-            </div>
-        </div>`;
-    container.appendChild(div);
-}
+    if (typeof window.showNotification !== 'function') {
+        window.showNotification = function(message, type = 'success', txtObj = null) {
+            const activeTxt = txtObj
+                || window.JOB_MODAL_TXT
+                || window.EDU_MODAL_TXT
+                || window.ARRIVAL_MODAL_TXT
+                || { success_title: 'OK', error_title: 'Error', warning_title: 'Notice' };
 
-function addJobServiceRow() {
-    const container = document.getElementById('jobServicesContainer');
-    if (!container) return;
-    const nextIdx = container.querySelectorAll('.job-srv-row-item').length;
-    const rowUid = Date.now() + '_' + nextIdx;
+            const existingAlert = document.getElementById('customNotificationAlert');
+            if (existingAlert) existingAlert.remove();
 
-    const div = document.createElement('div');
-    div.className = 'p-3 shadow-sm job-srv-row-item mb-3';
-    div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
-    div.id = 'job_srv_row_' + rowUid;
-    div.innerHTML = `
-        <div class="row g-2 mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_srv_title}</label>
-                <input type="text" class="form-control job-srv-title" name="job_services[${JOB_ACTIVE_LANG}][items][${nextIdx}][title]">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_srv_url}</label>
-                <input type="text" class="form-control job-srv-url" name="job_services[${JOB_ACTIVE_LANG}][items][${nextIdx}][url]" placeholder="job-package">
-            </div>
-        </div>
-        <div class="row g-2 align-items-end">
-            <div class="col-11">
-                <label class="form-label fw-semibold small text-secondary">${JOB_MODAL_TXT.job_srv_img}</label>
-                <input type="file" class="form-control job-srv-file" name="srv_img_${nextIdx}" accept="image/*">
-            </div>
-            <input type="hidden" class="job-srv-old-img" name="job_services[${JOB_ACTIVE_LANG}][items][${nextIdx}][old_img]" value="">
-            <div class="col-1 text-center pb-1">
-                <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${div.id}')" title="${JOB_MODAL_TXT.delete_job_service}"><i class="bi bi-trash"></i></button>
-            </div>
-        </div>`;
-    container.appendChild(div);
-}
+            let bgClass = 'alert-success';
+            let icon = 'bi-check-circle-fill';
+            let title = activeTxt.success_title;
 
-document.addEventListener('DOMContentLoaded', function() {
-    document.getElementById('addJobWhyBtn')?.addEventListener('click', addJobWhyRow);
-    document.getElementById('addJobProgramBtn')?.addEventListener('click', addJobProgramRow);
-    document.getElementById('addJobStepBtn')?.addEventListener('click', addJobStepRow);
-    document.getElementById('addJobServiceBtn')?.addEventListener('click', addJobServiceRow);
+            if (type === 'danger') {
+                bgClass = 'alert-danger';
+                icon = 'bi-x-circle-fill';
+                title = activeTxt.error_title;
+            } else if (type === 'warning') {
+                bgClass = 'alert-warning';
+                icon = 'bi-exclamation-triangle-fill';
+                title = activeTxt.warning_title;
+            }
 
-    const jobFormIds = new Set(['jobHeroForm', 'jobWhyForm', 'jobProgramForm', 'jobTimelineForm', 'jobServicesForm']);
+            const alertDiv = document.createElement('div');
+            alertDiv.id = 'customNotificationAlert';
+            alertDiv.className = `alert ${bgClass} alert-dismissible fade show shadow-lg position-fixed`;
+            alertDiv.style.cssText = 'top: 30px; left: 50%; transform: translateX(-50%); z-index: 99999; min-width: 340px; border-radius: 12px; border: none;';
 
-    document.addEventListener('submit', async function(e) {
-        const form = e.target;
-        if (!(form instanceof HTMLFormElement) || !jobFormIds.has(form.id)) {
+            alertDiv.innerHTML = `
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi ${escapeHtml(icon)} fs-4"></i>
+                    <div>
+                        <strong>${escapeHtml(title)}</strong>
+                        <div class="small">${escapeHtml(message)}</div>
+                    </div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+
+            document.body.appendChild(alertDiv);
+
+            setTimeout(() => {
+                if (alertDiv) {
+                    alertDiv.classList.remove('show');
+                    setTimeout(() => alertDiv.remove(), 300);
+                }
+            }, 4000);
+        };
+    }
+
+    function addJobWhyRow() {
+        const container = document.getElementById('jobWhyContainer');
+        if (!container) return;
+        const nextIdx = container.querySelectorAll('.job-why-row-item').length;
+        const rowUid = Date.now() + '_' + nextIdx;
+
+        const div = document.createElement('div');
+        div.className = 'p-3 shadow-sm job-why-row-item mb-3';
+        div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
+        div.id = 'job_why_row_' + rowUid;
+        div.innerHTML = `
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_why_title)}</label>
+                    <input type="text" class="form-control job-why-title" name="job_why[${escapeHtml(jobActiveLang)}][items][${nextIdx}][title]">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_why_desc)}</label>
+                    <input type="text" class="form-control job-why-desc" name="job_why[${escapeHtml(jobActiveLang)}][items][${nextIdx}][desc]">
+                </div>
+            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-11">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_why_image)}</label>
+                    <input type="file" class="form-control job-why-file" name="job_why_img_${nextIdx}" accept="image/*">
+                </div>
+                <input type="hidden" class="job-why-old-img" name="job_why[${escapeHtml(jobActiveLang)}][items][${nextIdx}][old_img]" value="">
+                <div class="col-1 text-center pb-1">
+                    <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(jobModalTxt.delete_item)}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>`;
+        container.appendChild(div);
+    }
+
+    function addJobProgramRow() {
+        const container = document.getElementById('jobProgramContainer');
+        if (!container) return;
+        const nextIdx = container.querySelectorAll('.job-prog-row-item').length;
+        const rowUid = Date.now() + '_' + nextIdx;
+
+        const div = document.createElement('div');
+        div.className = 'p-3 shadow-sm job-prog-row-item mb-3';
+        div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
+        div.id = 'prog_row_' + rowUid;
+        div.innerHTML = `
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.prog_title)}</label>
+                    <input type="text" class="form-control prog-title" name="job_programs[${escapeHtml(jobActiveLang)}][items][${nextIdx}][title]">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.prog_btn_text)}</label>
+                    <input type="text" class="form-control prog-btn-text" name="job_programs[${escapeHtml(jobActiveLang)}][items][${nextIdx}][btn_text]">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.prog_btn_url)}</label>
+                    <input type="text" class="form-control prog-btn-url" name="job_programs[${escapeHtml(jobActiveLang)}][items][${nextIdx}][btn_url]" value="#">
+                </div>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-12">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.prog_desc)}</label>
+                    <textarea class="form-control prog-desc" name="job_programs[${escapeHtml(jobActiveLang)}][items][${nextIdx}][desc]" rows="2" style="height: auto; padding: 12px 16px;"></textarea>
+                </div>
+            </div>
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-11">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.prog_image)}</label>
+                    <input type="file" class="form-control prog-file" name="prog_img_${nextIdx}" accept="image/*">
+                </div>
+                <input type="hidden" class="prog-old-img" name="job_programs[${escapeHtml(jobActiveLang)}][items][${nextIdx}][old_img]" value="">
+                <div class="col-1 text-center pb-1">
+                    <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(jobModalTxt.delete_prog)}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="row g-2">
+                <div class="col-12">
+                    <div class="form-check form-switch p-2 ps-4 bg-light rounded-3 border">
+                        <input class="form-check-input prog-dark-check ms-0 me-2" type="checkbox" name="job_programs[${escapeHtml(jobActiveLang)}][items][${nextIdx}][is_dark]" value="1">
+                        <label class="form-check-label small text-secondary fw-semibold cursor-pointer">${escapeHtml(jobModalTxt.prog_dark)}</label>
+                    </div>
+                </div>
+            </div>`;
+        container.appendChild(div);
+    }
+
+    function addJobStepRow() {
+        const container = document.getElementById('jobTimelineContainer');
+        if (!container) return;
+
+        const currentRows = container.querySelectorAll('.job-step-row-item').length;
+        if (currentRows >= 6) {
+            window.showNotification(jobModalTxt.max_steps_warn, 'warning', jobModalTxt);
             return;
         }
 
-        e.preventDefault();
-        e.stopImmediatePropagation();
+        const rowUid = Date.now() + '_' + currentRows;
+        const div = document.createElement('div');
+        div.className = 'p-3 shadow-sm job-step-row-item mb-3';
+        div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
+        div.id = 'job_step_row_' + rowUid;
+        div.innerHTML = `
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_step_title)}</label>
+                    <input type="text" class="form-control job-step-title" name="job_timeline[${escapeHtml(jobActiveLang)}][steps][${currentRows}][title]">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_step_subtitle)}</label>
+                    <input type="text" class="form-control job-step-subtitle" name="job_timeline[${escapeHtml(jobActiveLang)}][steps][${currentRows}][subtitle]">
+                </div>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-md-9">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_step_desc)}</label>
+                    <input type="text" class="form-control job-step-desc" name="job_timeline[${escapeHtml(jobActiveLang)}][steps][${currentRows}][desc]">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_step_order)}</label>
+                    <input type="number" class="form-control job-step-order" name="job_timeline[${escapeHtml(jobActiveLang)}][steps][${currentRows}][order]" value="${currentRows}">
+                </div>
+            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-11">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_step_icon)}</label>
+                    <input type="file" class="form-control job-step-file" name="steps_icon_${currentRows}" accept="image/*">
+                </div>
+                <input type="hidden" class="job-step-old-icon" name="job_timeline[${escapeHtml(jobActiveLang)}][steps][${currentRows}][old_icon]" value="">
+                <div class="col-1 text-center pb-1">
+                    <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(jobModalTxt.delete_job_step)}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>`;
+        container.appendChild(div);
+    }
 
-        if (form.dataset.submitting === 'true') return;
-        form.dataset.submitting = 'true';
+    function addJobServiceRow() {
+        const container = document.getElementById('jobServicesContainer');
+        if (!container) return;
+        const nextIdx = container.querySelectorAll('.job-srv-row-item').length;
+        const rowUid = Date.now() + '_' + nextIdx;
 
-        const submitBtn = document.querySelector(`button[form="${form.id}"][type="submit"]`)
-            || form.querySelector('button[type="submit"]');
-        if (submitBtn) submitBtn.disabled = true;
+        const div = document.createElement('div');
+        div.className = 'p-3 shadow-sm job-srv-row-item mb-3';
+        div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
+        div.id = 'job_srv_row_' + rowUid;
+        div.innerHTML = `
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_srv_title)}</label>
+                    <input type="text" class="form-control job-srv-title" name="job_services[${escapeHtml(jobActiveLang)}][items][${nextIdx}][title]">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_srv_url)}</label>
+                    <input type="text" class="form-control job-srv-url" name="job_services[${escapeHtml(jobActiveLang)}][items][${nextIdx}][url]" placeholder="job-package">
+                </div>
+            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-11">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(jobModalTxt.job_srv_img)}</label>
+                    <input type="file" class="form-control job-srv-file" name="srv_img_${nextIdx}" accept="image/*">
+                </div>
+                <input type="hidden" class="job-srv-old-img" name="job_services[${escapeHtml(jobActiveLang)}][items][${nextIdx}][old_img]" value="">
+                <div class="col-1 text-center pb-1">
+                    <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(jobModalTxt.delete_job_service)}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>`;
+        container.appendChild(div);
+    }
 
-        const targetLang = form.querySelector('input[name="targetLang"]')?.value || JOB_ACTIVE_LANG;
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('addJobWhyBtn')?.addEventListener('click', addJobWhyRow);
+        document.getElementById('addJobProgramBtn')?.addEventListener('click', addJobProgramRow);
+        document.getElementById('addJobStepBtn')?.addEventListener('click', addJobStepRow);
+        document.getElementById('addJobServiceBtn')?.addEventListener('click', addJobServiceRow);
 
-        // 1. إعادة ترقيم "لماذا التدريب معنا" (متطابق مع JobSettingsService: job_why_img_*)
-        form.querySelectorAll('.job-why-row-item').forEach((row, index) => {
-            const titleInput  = row.querySelector('.job-why-title');
-            const descInput   = row.querySelector('.job-why-desc');
-            const fileInput   = row.querySelector('.job-why-file');
-            const oldImgInput = row.querySelector('.job-why-old-img');
+        const jobFormIds = new Set(['jobHeroForm', 'jobWhyForm', 'jobProgramForm', 'jobTimelineForm', 'jobServicesForm']);
 
-            if (titleInput)  titleInput.name  = `job_why[${targetLang}][items][${index}][title]`;
-            if (descInput)   descInput.name   = `job_why[${targetLang}][items][${index}][desc]`;
-            if (fileInput)   fileInput.name   = `job_why_img_${index}`;
-            if (oldImgInput) oldImgInput.name = `job_why[${targetLang}][items][${index}][old_img]`;
-        });
-
-        // 2. إعادة ترقيم "برامج التدريب"
-        form.querySelectorAll('.job-prog-row-item').forEach((row, index) => {
-            const titleInput   = row.querySelector('.prog-title');
-            const btnTextInput = row.querySelector('.prog-btn-text');
-            const btnUrlInput  = row.querySelector('.prog-btn-url');
-            const descInput    = row.querySelector('.prog-desc');
-            const fileInput    = row.querySelector('.prog-file');
-            const oldImgInput  = row.querySelector('.prog-old-img');
-            const darkInput    = row.querySelector('.prog-dark-check') || row.querySelector('input[type="checkbox"]');
-
-            if (titleInput)   titleInput.name   = `job_programs[${targetLang}][items][${index}][title]`;
-            if (btnTextInput) btnTextInput.name = `job_programs[${targetLang}][items][${index}][btn_text]`;
-            if (btnUrlInput)  btnUrlInput.name  = `job_programs[${targetLang}][items][${index}][btn_url]`;
-            if (descInput)    descInput.name    = `job_programs[${targetLang}][items][${index}][desc]`;
-            if (fileInput)    fileInput.name    = `prog_img_${index}`;
-            if (oldImgInput)  oldImgInput.name  = `job_programs[${targetLang}][items][${index}][old_img]`;
-            if (darkInput)    darkInput.name    = `job_programs[${targetLang}][items][${index}][is_dark]`;
-        });
-
-        // 3. إعادة ترقيم "خطوات التوظيف" (Timeline)
-        form.querySelectorAll('.job-step-row-item').forEach((row, index) => {
-            const titleInput    = row.querySelector('.job-step-title');
-            const subtitleInput = row.querySelector('.job-step-subtitle');
-            const orderInput    = row.querySelector('.job-step-order');
-            const descInput     = row.querySelector('.job-step-desc');
-            const fileInput     = row.querySelector('.job-step-file');
-            const oldIconInput  = row.querySelector('.job-step-old-icon');
-
-            if (titleInput)    titleInput.name    = `job_timeline[${targetLang}][steps][${index}][title]`;
-            if (subtitleInput) subtitleInput.name = `job_timeline[${targetLang}][steps][${index}][subtitle]`;
-            if (orderInput)    orderInput.name    = `job_timeline[${targetLang}][steps][${index}][order]`;
-            if (descInput)     descInput.name     = `job_timeline[${targetLang}][steps][${index}][desc]`;
-            if (fileInput)     fileInput.name     = `steps_icon_${index}`;
-            if (oldIconInput)  oldIconInput.name  = `job_timeline[${targetLang}][steps][${index}][old_icon]`;
-        });
-
-        // 4. إعادة ترقيم "كروت الخدمات"
-        form.querySelectorAll('.job-srv-row-item').forEach((row, index) => {
-            const titleInput  = row.querySelector('.job-srv-title');
-            const urlInput    = row.querySelector('.job-srv-url');
-            const fileInput   = row.querySelector('.job-srv-file');
-            const oldImgInput = row.querySelector('.job-srv-old-img');
-
-            if (titleInput) titleInput.name = `job_services[${targetLang}][items][${index}][title]`;
-
-            if (urlInput) {
-                let val = urlInput.value.trim();
-                if (val && val !== '#' && !val.startsWith('http') && !val.startsWith('/') && !val.startsWith('edu-services/') && !val.startsWith('job-services/')) {
-                    val = 'job-services/' + val;
-                }
-                urlInput.value = val;
-                urlInput.name  = `job_services[${targetLang}][items][${index}][url]`;
-            }
-
-            if (fileInput)   fileInput.name   = `srv_img_${index}`;
-            if (oldImgInput) oldImgInput.name = `job_services[${targetLang}][items][${index}][old_img]`;
-        });
-
-        const formData = new FormData(form);
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-            || formData.get('csrf_token')
-            || JOB_CSRF_TOKEN;
-
-        formData.set('csrf_token', csrfToken);
-
-        try {
-            const response = await fetch('/admin/settings/save', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-Token': csrfToken,
-                    'Accept': 'application/json'
-                },
-                body: formData
-            });
-
-            const rawText = await response.text();
-            let data;
-            try {
-                data = JSON.parse(rawText);
-            } catch (parseErr) {
-                console.error('Raw Server Response:', rawText);
-                window.showNotification(JOB_MODAL_TXT.invalid_resp, 'danger', JOB_MODAL_TXT);
-                form.dataset.submitting = 'false';
-                if (submitBtn) submitBtn.disabled = false;
+        document.addEventListener('submit', async function(e) {
+            const form = e.target;
+            if (!(form instanceof HTMLFormElement) || !jobFormIds.has(form.id)) {
                 return;
             }
 
-            if (data.success || data.status === 'success') {
-                window.showNotification(JOB_MODAL_TXT.save_success, 'success', JOB_MODAL_TXT);
-                setTimeout(() => window.location.reload(), 800);
-            } else {
-                window.showNotification(JOB_MODAL_TXT.save_error + (data.message || ''), 'danger', JOB_MODAL_TXT);
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            if (form.dataset.submitting === 'true') return;
+            form.dataset.submitting = 'true';
+
+            const submitBtn = document.querySelector(`button[form="${form.id}"][type="submit"]`)
+                || form.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
+            const targetLang = form.querySelector('input[name="targetLang"]')?.value || jobActiveLang;
+
+            // 1. إعادة ترقيم "لماذا التدريب معنا" (متطابق مع JobSettingsService: job_why_img_*)
+            form.querySelectorAll('.job-why-row-item').forEach((row, index) => {
+                const titleInput  = row.querySelector('.job-why-title');
+                const descInput   = row.querySelector('.job-why-desc');
+                const fileInput   = row.querySelector('.job-why-file');
+                const oldImgInput = row.querySelector('.job-why-old-img');
+
+                if (titleInput)  titleInput.name  = `job_why[${targetLang}][items][${index}][title]`;
+                if (descInput)   descInput.name   = `job_why[${targetLang}][items][${index}][desc]`;
+                if (fileInput)   fileInput.name   = `job_why_img_${index}`;
+                if (oldImgInput) oldImgInput.name = `job_why[${targetLang}][items][${index}][old_img]`;
+            });
+
+            // 2. إعادة ترقيم "برامج التدريب"
+            form.querySelectorAll('.job-prog-row-item').forEach((row, index) => {
+                const titleInput   = row.querySelector('.prog-title');
+                const btnTextInput = row.querySelector('.prog-btn-text');
+                const btnUrlInput  = row.querySelector('.prog-btn-url');
+                const descInput    = row.querySelector('.prog-desc');
+                const fileInput    = row.querySelector('.prog-file');
+                const oldImgInput  = row.querySelector('.prog-old-img');
+                const darkInput    = row.querySelector('.prog-dark-check') || row.querySelector('input[type="checkbox"]');
+
+                if (titleInput)   titleInput.name   = `job_programs[${targetLang}][items][${index}][title]`;
+                if (btnTextInput) btnTextInput.name = `job_programs[${targetLang}][items][${index}][btn_text]`;
+                if (btnUrlInput)  btnUrlInput.name  = `job_programs[${targetLang}][items][${index}][btn_url]`;
+                if (descInput)    descInput.name    = `job_programs[${targetLang}][items][${index}][desc]`;
+                if (fileInput)    fileInput.name    = `prog_img_${index}`;
+                if (oldImgInput)  oldImgInput.name  = `job_programs[${targetLang}][items][${index}][old_img]`;
+                if (darkInput)    darkInput.name    = `job_programs[${targetLang}][items][${index}][is_dark]`;
+            });
+
+            // 3. إعادة ترقيم "خطوات التوظيف" (Timeline)
+            form.querySelectorAll('.job-step-row-item').forEach((row, index) => {
+                const titleInput    = row.querySelector('.job-step-title');
+                const subtitleInput = row.querySelector('.job-step-subtitle');
+                const orderInput    = row.querySelector('.job-step-order');
+                const descInput     = row.querySelector('.job-step-desc');
+                const fileInput     = row.querySelector('.job-step-file');
+                const oldIconInput  = row.querySelector('.job-step-old-icon');
+
+                if (titleInput)    titleInput.name    = `job_timeline[${targetLang}][steps][${index}][title]`;
+                if (subtitleInput) subtitleInput.name = `job_timeline[${targetLang}][steps][${index}][subtitle]`;
+                if (orderInput)    orderInput.name    = `job_timeline[${targetLang}][steps][${index}][order]`;
+                if (descInput)     descInput.name     = `job_timeline[${targetLang}][steps][${index}][desc]`;
+                if (fileInput)     fileInput.name     = `steps_icon_${index}`;
+                if (oldIconInput)  oldIconInput.name  = `job_timeline[${targetLang}][steps][${index}][old_icon]`;
+            });
+
+            // 4. إعادة ترقيم "كروت الخدمات"
+            form.querySelectorAll('.job-srv-row-item').forEach((row, index) => {
+                const titleInput  = row.querySelector('.job-srv-title');
+                const urlInput    = row.querySelector('.job-srv-url');
+                const fileInput   = row.querySelector('.job-srv-file');
+                const oldImgInput = row.querySelector('.job-srv-old-img');
+
+                if (titleInput) titleInput.name = `job_services[${targetLang}][items][${index}][title]`;
+
+                if (urlInput) {
+                    let val = urlInput.value.trim();
+                    if (val && val !== '#' && !val.startsWith('http') && !val.startsWith('/') && !val.startsWith('edu-services/') && !val.startsWith('job-services/')) {
+                        val = 'job-services/' + val;
+                    }
+                    urlInput.value = val;
+                    urlInput.name  = `job_services[${targetLang}][items][${index}][url]`;
+                }
+
+                if (fileInput)   fileInput.name   = `srv_img_${index}`;
+                if (oldImgInput) oldImgInput.name = `job_services[${targetLang}][items][${index}][old_img]`;
+            });
+
+            const formData = new FormData(form);
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                || formData.get('csrf_token')
+                || jobCsrfToken;
+
+            formData.set('csrf_token', csrfToken);
+
+            try {
+                const response = await fetch('/admin/settings/save', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-Token': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                });
+
+                const rawText = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (parseErr) {
+                    console.error('Raw Server Response:', rawText);
+                    window.showNotification(jobModalTxt.invalid_resp, 'danger', jobModalTxt);
+                    form.dataset.submitting = 'false';
+                    if (submitBtn) submitBtn.disabled = false;
+                    return;
+                }
+
+                if (data.success || data.status === 'success') {
+                    window.showNotification(jobModalTxt.save_success, 'success', jobModalTxt);
+                    setTimeout(() => window.location.reload(), 800);
+                } else {
+                    window.showNotification(jobModalTxt.save_error + (data.message || ''), 'danger', jobModalTxt);
+                    form.dataset.submitting = 'false';
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            } catch (err) {
+                console.error('Fetch Error:', err);
+                window.showNotification(jobModalTxt.network_error, 'danger', jobModalTxt);
                 form.dataset.submitting = 'false';
                 if (submitBtn) submitBtn.disabled = false;
             }
-        } catch (err) {
-            console.error('Fetch Error:', err);
-            window.showNotification(JOB_MODAL_TXT.network_error, 'danger', JOB_MODAL_TXT);
-            form.dataset.submitting = 'false';
-            if (submitBtn) submitBtn.disabled = false;
-        }
-    }, true);
-});
+        }, true);
+    });
+})();
 </script>

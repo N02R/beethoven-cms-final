@@ -177,7 +177,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-mortarboard text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-mortarboard text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($lang['manage_edu_hero'] ?? 'Edit Education Hero', ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -187,7 +187,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
                     <input type="hidden" name="action" value="update_edu_hero">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="row g-3">
                             <div class="col-12 <?php echo $modal_align; ?>">
@@ -238,7 +238,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-patch-question text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-patch-question text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($lang['edu_why_section_title'] ?? 'Manage Why Study', ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -248,7 +248,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
                     <input type="hidden" name="action" value="update_edu_why">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="form-label small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($lang['edu_why_title_label'] ?? 'Section Title', ENT_QUOTES, 'UTF-8'); ?></label>
@@ -261,7 +261,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
                     </div>
 
                     <div id="eduWhyContainer" class="d-flex flex-column gap-3">
-                        <?php foreach ($modalWhyItems as $index => $item): 
+                        <?php foreach ($modalWhyItems as $index => $item):
                             if (!is_array($item)) continue;
                             $wTitle = (string)($item['title'] ?? '');
                             $wDesc  = (string)($item['desc'] ?? '');
@@ -321,7 +321,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-diagram-3 text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-diagram-3 text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($lang['manage_edu_timeline'] ?? 'Manage Timeline', ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -331,7 +331,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
                     <input type="hidden" name="action" value="update_edu_timeline">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="form-label small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($lang['edu_timeline_title_lbl'] ?? 'Section Title', ENT_QUOTES, 'UTF-8'); ?></label>
@@ -344,7 +344,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
                     </div>
 
                     <div id="eduTimelineContainer" class="d-flex flex-column gap-3">
-                        <?php foreach ($modalTimelineSteps as $index => $step): 
+                        <?php foreach ($modalTimelineSteps as $index => $step):
                             if (!is_array($step)) continue;
                             $sTitle    = (string)($step['title'] ?? '');
                             $sSubtitle = (string)($step['subtitle'] ?? '');
@@ -417,7 +417,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
-                    <i class="bi bi-grid text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i> 
+                    <i class="bi bi-grid text-primary <?php echo $is_rtl ? 'ms-2' : 'me-2'; ?>"></i>
                     <?php echo htmlspecialchars($lang['manage_edu_services'] ?? 'Manage Education Services', ENT_QUOTES, 'UTF-8'); ?> (<?php echo strtoupper($current_lang); ?>)
                 </h5>
                 <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -427,7 +427,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
                     <input type="hidden" name="action" value="update_edu_services">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                    
+
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-3 <?php echo $modal_align; ?>">
                             <label class="form-label small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($lang['title'] ?? 'Section Title', ENT_QUOTES, 'UTF-8'); ?></label>
@@ -440,7 +440,7 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
                     </div>
 
                     <div id="eduServicesContainer" class="d-flex flex-column gap-3">
-                        <?php foreach ($modalServicesItems as $index => $item): 
+                        <?php foreach ($modalServicesItems as $index => $item):
                             if (!is_array($item)) continue;
                             $srvTitle = (string)($item['title'] ?? '');
                             $srvUrl   = (string)($item['url'] ?? '');
@@ -495,312 +495,327 @@ $modalServicesItems = is_array($curEduServices['items'] ?? null) ? $curEduServic
 </div>
 
 <script>
-const EDU_MODAL_TXT = <?php echo json_encode($mTxt, JSON_UNESCAPED_UNICODE); ?>;
-const EDU_ACTIVE_LANG = <?php echo json_encode($current_lang, JSON_UNESCAPED_UNICODE); ?>;
-const EDU_CSRF_TOKEN = <?php echo json_encode($activeCsrfToken, JSON_UNESCAPED_UNICODE); ?>;
+(() => {
+    const eduModalTxt = <?php echo json_encode($mTxt, JSON_UNESCAPED_UNICODE); ?>;
+    const eduActiveLang = <?php echo json_encode($current_lang, JSON_UNESCAPED_UNICODE); ?>;
+    const eduCsrfToken = <?php echo json_encode($activeCsrfToken, JSON_UNESCAPED_UNICODE); ?>;
 
-if (typeof window.removeRow !== 'function') {
-    window.removeRow = function(id) {
-        const el = document.getElementById(id);
-        if (el) el.remove();
-    };
-}
+    window.EDU_MODAL_TXT = Object.assign({}, window.EDU_MODAL_TXT || {}, eduModalTxt);
+    window.EDU_ACTIVE_LANG = eduActiveLang;
+    window.EDU_CSRF_TOKEN = eduCsrfToken;
 
-if (typeof window.showNotification !== 'function') {
-    window.showNotification = function(message, type = 'success', txtObj = null) {
-        const activeTxt = txtObj
-            || window.EDU_MODAL_TXT
-            || window.JOB_MODAL_TXT
-            || window.ARRIVAL_MODAL_TXT
-            || { success_title: 'OK', error_title: 'Error', warning_title: 'Notice' };
+    const escapeHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
-        const existingAlert = document.getElementById('customNotificationAlert');
-        if (existingAlert) existingAlert.remove();
-
-        let bgClass = 'alert-success';
-        let icon = 'bi-check-circle-fill';
-        let title = activeTxt.success_title;
-
-        if (type === 'danger') {
-            bgClass = 'alert-danger';
-            icon = 'bi-x-circle-fill';
-            title = activeTxt.error_title;
-        } else if (type === 'warning') {
-            bgClass = 'alert-warning';
-            icon = 'bi-exclamation-triangle-fill';
-            title = activeTxt.warning_title;
-        }
-
-        const alertDiv = document.createElement('div');
-        alertDiv.id = 'customNotificationAlert';
-        alertDiv.className = `alert ${bgClass} alert-dismissible fade show shadow-lg position-fixed`;
-        alertDiv.style.cssText = 'top: 30px; left: 50%; transform: translateX(-50%); z-index: 99999; min-width: 340px; border-radius: 12px; border: none;';
-        
-        alertDiv.innerHTML = `
-            <div class="d-flex align-items-center gap-2">
-                <i class="bi ${icon} fs-4"></i>
-                <div>
-                    <strong>${title}</strong>
-                    <div class="small">${message}</div>
-                </div>
-                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        `;
-
-        document.body.appendChild(alertDiv);
-
-        setTimeout(() => {
-            if (alertDiv) {
-                alertDiv.classList.remove('show');
-                setTimeout(() => alertDiv.remove(), 300);
-            }
-        }, 4000);
-    };
-}
-
-function addEduWhyRow() {
-    const container = document.getElementById('eduWhyContainer');
-    if (!container) return;
-    const rowUid = Date.now() + '_' + container.querySelectorAll('.edu-why-row-item').length;
-
-    const div = document.createElement('div');
-    div.className = 'p-3 shadow-sm edu-why-row-item mb-3';
-    div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
-    div.id = 'why_row_' + rowUid;
-    div.innerHTML = `
-        <div class="row g-2 mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.edu_why_title}</label>
-                <input type="text" class="form-control edu-why-title" name="edu_why[${EDU_ACTIVE_LANG}][items][0][title]">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.edu_why_desc}</label>
-                <input type="text" class="form-control edu-why-desc" name="edu_why[${EDU_ACTIVE_LANG}][items][0][desc]">
-            </div>
-        </div>
-        <div class="row g-2 align-items-end">
-            <div class="col-11">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.edu_why_image}</label>
-                <input type="file" class="form-control edu-why-file" name="edu_why_img_0" accept="image/*">
-            </div>
-            <input type="hidden" class="edu-why-old-img" name="edu_why[${EDU_ACTIVE_LANG}][items][0][old_img]" value="">
-            <div class="col-1 text-center pb-1">
-                <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${div.id}')" title="${EDU_MODAL_TXT.delete_item}">
-                    <i class="bi bi-trash"></i>
-                </button>
-            </div>
-        </div>`;
-    container.appendChild(div);
-}
-
-function addEduStepRow() {
-    const container = document.getElementById('eduTimelineContainer');
-    if (!container) return;
-
-    const currentRows = container.querySelectorAll('.edu-timeline-row-item').length;
-    if (currentRows >= 6) {
-        window.showNotification(EDU_MODAL_TXT.max_steps_warn, 'warning', EDU_MODAL_TXT);
-        return;
+    if (typeof window.removeRow !== 'function') {
+        window.removeRow = function(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        };
     }
 
-    const rowUid = Date.now() + '_' + currentRows;
-    const div = document.createElement('div');
-    div.className = 'p-3 shadow-sm edu-timeline-row-item mb-3';
-    div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
-    div.id = 'step_row_' + rowUid;
-    div.innerHTML = `
-        <div class="row g-2 mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.step_title}</label>
-                <input type="text" class="form-control edu-step-title" name="edu_timeline[${EDU_ACTIVE_LANG}][steps][0][title]">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.step_subtitle}</label>
-                <input type="text" class="form-control edu-step-subtitle" name="edu_timeline[${EDU_ACTIVE_LANG}][steps][0][subtitle]">
-            </div>
-        </div>
-        <div class="row g-2 mb-3">
-            <div class="col-md-9">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.step_desc}</label>
-                <input type="text" class="form-control edu-step-desc" name="edu_timeline[${EDU_ACTIVE_LANG}][steps][0][desc]">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.step_order}</label>
-                <input type="number" class="form-control edu-step-order" name="edu_timeline[${EDU_ACTIVE_LANG}][steps][0][order]" value="${currentRows}">
-            </div>
-        </div>
-        <div class="row g-2 align-items-end">
-            <div class="col-11">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.step_icon}</label>
-                <input type="file" class="form-control edu-step-file" name="edu_timeline_icon_0" accept="image/*">
-            </div>
-            <input type="hidden" class="edu-step-old-icon" name="edu_timeline[${EDU_ACTIVE_LANG}][steps][0][old_icon]" value="">
-            <div class="col-1 text-center pb-1">
-                <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${div.id}')" title="${EDU_MODAL_TXT.delete_step}">
-                    <i class="bi bi-trash"></i>
-                </button>
-            </div>
-        </div>`;
-    container.appendChild(div);
-}
+    if (typeof window.showNotification !== 'function') {
+        window.showNotification = function(message, type = 'success', txtObj = null) {
+            const activeTxt = txtObj
+                || window.EDU_MODAL_TXT
+                || window.JOB_MODAL_TXT
+                || window.ARRIVAL_MODAL_TXT
+                || { success_title: 'OK', error_title: 'Error', warning_title: 'Notice' };
 
-function addEduServiceRow() {
-    const container = document.getElementById('eduServicesContainer');
-    if (!container) return;
-    const rowUid = Date.now() + '_' + container.querySelectorAll('.edu-service-row-item').length;
+            const existingAlert = document.getElementById('customNotificationAlert');
+            if (existingAlert) existingAlert.remove();
 
-    const div = document.createElement('div');
-    div.className = 'p-3 shadow-sm edu-service-row-item mb-3';
-    div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
-    div.id = 'edu_srv_row_' + rowUid;
-    div.innerHTML = `
-        <div class="row g-2 mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.edu_srv_title}</label>
-                <input type="text" class="form-control edu-srv-title" name="edu_services[${EDU_ACTIVE_LANG}][items][0][title]">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.edu_srv_url}</label>
-                <input type="text" class="form-control edu-srv-url" name="edu_services[${EDU_ACTIVE_LANG}][items][0][url]" placeholder="bachelor-package">
-            </div>
-        </div>
-        <div class="row g-2 align-items-end">
-            <div class="col-11">
-                <label class="form-label fw-semibold small text-secondary">${EDU_MODAL_TXT.edu_srv_img}</label>
-                <input type="file" class="form-control edu-srv-file" name="edu_service_img_0" accept="image/*">
-            </div>
-            <input type="hidden" class="edu-srv-old-img" name="edu_services[${EDU_ACTIVE_LANG}][items][0][old_img]" value="">
-            <div class="col-1 text-center pb-1">
-                <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${div.id}')" title="${EDU_MODAL_TXT.delete_edu_service}">
-                    <i class="bi bi-trash"></i>
-                </button>
-            </div>
-        </div>`;
-    container.appendChild(div);
-}
+            let bgClass = 'alert-success';
+            let icon = 'bi-check-circle-fill';
+            let title = activeTxt.success_title;
 
-document.addEventListener('DOMContentLoaded', function() {
-    document.getElementById('addEduWhyBtn')?.addEventListener('click', addEduWhyRow);
-    document.getElementById('addEduStepBtn')?.addEventListener('click', addEduStepRow);
-    document.getElementById('addEduServiceBtn')?.addEventListener('click', addEduServiceRow);
+            if (type === 'danger') {
+                bgClass = 'alert-danger';
+                icon = 'bi-x-circle-fill';
+                title = activeTxt.error_title;
+            } else if (type === 'warning') {
+                bgClass = 'alert-warning';
+                icon = 'bi-exclamation-triangle-fill';
+                title = activeTxt.warning_title;
+            }
 
-    const eduFormIds = new Set(['eduHeroForm', 'eduWhyForm', 'eduTimelineForm', 'eduServicesForm']);
+            const alertDiv = document.createElement('div');
+            alertDiv.id = 'customNotificationAlert';
+            alertDiv.className = `alert ${bgClass} alert-dismissible fade show shadow-lg position-fixed`;
+            alertDiv.style.cssText = 'top: 30px; left: 50%; transform: translateX(-50%); z-index: 99999; min-width: 340px; border-radius: 12px; border: none;';
 
-    document.addEventListener('submit', async function(e) {
-        const form = e.target;
-        if (!(form instanceof HTMLFormElement) || !eduFormIds.has(form.id)) {
+            alertDiv.innerHTML = `
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi ${escapeHtml(icon)} fs-4"></i>
+                    <div>
+                        <strong>${escapeHtml(title)}</strong>
+                        <div class="small">${escapeHtml(message)}</div>
+                    </div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+
+            document.body.appendChild(alertDiv);
+
+            setTimeout(() => {
+                if (alertDiv) {
+                    alertDiv.classList.remove('show');
+                    setTimeout(() => alertDiv.remove(), 300);
+                }
+            }, 4000);
+        };
+    }
+
+    function addEduWhyRow() {
+        const container = document.getElementById('eduWhyContainer');
+        if (!container) return;
+        const nextIdx = container.querySelectorAll('.edu-why-row-item').length;
+        const rowUid = Date.now() + '_' + nextIdx;
+
+        const div = document.createElement('div');
+        div.className = 'p-3 shadow-sm edu-why-row-item mb-3';
+        div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
+        div.id = 'why_row_' + rowUid;
+        div.innerHTML = `
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.edu_why_title)}</label>
+                    <input type="text" class="form-control edu-why-title" name="edu_why[${escapeHtml(eduActiveLang)}][items][${nextIdx}][title]">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.edu_why_desc)}</label>
+                    <input type="text" class="form-control edu-why-desc" name="edu_why[${escapeHtml(eduActiveLang)}][items][${nextIdx}][desc]">
+                </div>
+            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-11">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.edu_why_image)}</label>
+                    <input type="file" class="form-control edu-why-file" name="edu_why_img_${nextIdx}" accept="image/*">
+                </div>
+                <input type="hidden" class="edu-why-old-img" name="edu_why[${escapeHtml(eduActiveLang)}][items][${nextIdx}][old_img]" value="">
+                <div class="col-1 text-center pb-1">
+                    <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(eduModalTxt.delete_item)}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>`;
+        container.appendChild(div);
+    }
+
+    function addEduStepRow() {
+        const container = document.getElementById('eduTimelineContainer');
+        if (!container) return;
+
+        const currentRows = container.querySelectorAll('.edu-timeline-row-item').length;
+        if (currentRows >= 6) {
+            window.showNotification(eduModalTxt.max_steps_warn, 'warning', eduModalTxt);
             return;
         }
 
-        e.preventDefault();
-        e.stopImmediatePropagation();
+        const rowUid = Date.now() + '_' + currentRows;
+        const div = document.createElement('div');
+        div.className = 'p-3 shadow-sm edu-timeline-row-item mb-3';
+        div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
+        div.id = 'step_row_' + rowUid;
+        div.innerHTML = `
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.step_title)}</label>
+                    <input type="text" class="form-control edu-step-title" name="edu_timeline[${escapeHtml(eduActiveLang)}][steps][${currentRows}][title]">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.step_subtitle)}</label>
+                    <input type="text" class="form-control edu-step-subtitle" name="edu_timeline[${escapeHtml(eduActiveLang)}][steps][${currentRows}][subtitle]">
+                </div>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-md-9">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.step_desc)}</label>
+                    <input type="text" class="form-control edu-step-desc" name="edu_timeline[${escapeHtml(eduActiveLang)}][steps][${currentRows}][desc]">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.step_order)}</label>
+                    <input type="number" class="form-control edu-step-order" name="edu_timeline[${escapeHtml(eduActiveLang)}][steps][${currentRows}][order]" value="${currentRows}">
+                </div>
+            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-11">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.step_icon)}</label>
+                    <input type="file" class="form-control edu-step-file" name="edu_timeline_icon_${currentRows}" accept="image/*">
+                </div>
+                <input type="hidden" class="edu-step-old-icon" name="edu_timeline[${escapeHtml(eduActiveLang)}][steps][${currentRows}][old_icon]" value="">
+                <div class="col-1 text-center pb-1">
+                    <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(eduModalTxt.delete_step)}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>`;
+        container.appendChild(div);
+    }
 
-        if (form.dataset.submitting === 'true') return;
-        form.dataset.submitting = 'true';
+    function addEduServiceRow() {
+        const container = document.getElementById('eduServicesContainer');
+        if (!container) return;
+        const nextIdx = container.querySelectorAll('.edu-service-row-item').length;
+        const rowUid = Date.now() + '_' + nextIdx;
 
-        const submitBtn = document.querySelector(`button[form="${form.id}"][type="submit"]`)
-            || form.querySelector('button[type="submit"]');
-        if (submitBtn) submitBtn.disabled = true;
+        const div = document.createElement('div');
+        div.className = 'p-3 shadow-sm edu-service-row-item mb-3';
+        div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
+        div.id = 'edu_srv_row_' + rowUid;
+        div.innerHTML = `
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.edu_srv_title)}</label>
+                    <input type="text" class="form-control edu-srv-title" name="edu_services[${escapeHtml(eduActiveLang)}][items][${nextIdx}][title]">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.edu_srv_url)}</label>
+                    <input type="text" class="form-control edu-srv-url" name="edu_services[${escapeHtml(eduActiveLang)}][items][${nextIdx}][url]" placeholder="bachelor-package">
+                </div>
+            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-11">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(eduModalTxt.edu_srv_img)}</label>
+                    <input type="file" class="form-control edu-srv-file" name="edu_service_img_${nextIdx}" accept="image/*">
+                </div>
+                <input type="hidden" class="edu-srv-old-img" name="edu_services[${escapeHtml(eduActiveLang)}][items][${nextIdx}][old_img]" value="">
+                <div class="col-1 text-center pb-1">
+                    <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(eduModalTxt.delete_edu_service)}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>`;
+        container.appendChild(div);
+    }
 
-        const targetLang = form.querySelector('input[name="targetLang"]')?.value || EDU_ACTIVE_LANG;
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('addEduWhyBtn')?.addEventListener('click', addEduWhyRow);
+        document.getElementById('addEduStepBtn')?.addEventListener('click', addEduStepRow);
+        document.getElementById('addEduServiceBtn')?.addEventListener('click', addEduServiceRow);
 
-        // 1. إعادة ترقيم "لماذا الدراسة"
-        form.querySelectorAll('.edu-why-row-item').forEach((row, index) => {
-            const titleInput  = row.querySelector('.edu-why-title');
-            const descInput   = row.querySelector('.edu-why-desc');
-            const fileInput   = row.querySelector('.edu-why-file');
-            const oldImgInput = row.querySelector('.edu-why-old-img');
+        const eduFormIds = new Set(['eduHeroForm', 'eduWhyForm', 'eduTimelineForm', 'eduServicesForm']);
 
-            if (titleInput)  titleInput.name  = `edu_why[${targetLang}][items][${index}][title]`;
-            if (descInput)   descInput.name   = `edu_why[${targetLang}][items][${index}][desc]`;
-            if (fileInput)   fileInput.name   = `edu_why_img_${index}`;
-            if (oldImgInput) oldImgInput.name = `edu_why[${targetLang}][items][${index}][old_img]`;
-        });
-
-        // 2. إعادة ترقيم "خطوات الرحلة التعليمية"
-        form.querySelectorAll('.edu-timeline-row-item').forEach((row, index) => {
-            const titleInput    = row.querySelector('.edu-step-title');
-            const subtitleInput = row.querySelector('.edu-step-subtitle');
-            const orderInput    = row.querySelector('.edu-step-order');
-            const descInput     = row.querySelector('.edu-step-desc');
-            const fileInput     = row.querySelector('.edu-step-file');
-            const oldIconInput  = row.querySelector('.edu-step-old-icon');
-
-            if (titleInput)    titleInput.name    = `edu_timeline[${targetLang}][steps][${index}][title]`;
-            if (subtitleInput) subtitleInput.name = `edu_timeline[${targetLang}][steps][${index}][subtitle]`;
-            if (orderInput)    orderInput.name    = `edu_timeline[${targetLang}][steps][${index}][order]`;
-            if (descInput)     descInput.name     = `edu_timeline[${targetLang}][steps][${index}][desc]`;
-            if (fileInput)     fileInput.name     = `edu_timeline_icon_${index}`;
-            if (oldIconInput)  oldIconInput.name  = `edu_timeline[${targetLang}][steps][${index}][old_icon]`;
-        });
-
-        // 3. إعادة ترقيم "خدمات التعليم"
-        form.querySelectorAll('.edu-service-row-item').forEach((row, index) => {
-            const titleInput  = row.querySelector('.edu-srv-title');
-            const urlInput    = row.querySelector('.edu-srv-url');
-            const fileInput   = row.querySelector('.edu-srv-file');
-            const oldImgInput = row.querySelector('.edu-srv-old-img');
-
-            if (titleInput) titleInput.name = `edu_services[${targetLang}][items][${index}][title]`;
-
-            if (urlInput) {
-                let val = urlInput.value.trim();
-                if (val && val !== '#' && !val.startsWith('http') && !val.startsWith('/') && !val.startsWith('edu-services/') && !val.startsWith('job-services/')) {
-                    val = 'edu-services/' + val;
-                }
-                urlInput.value = val;
-                urlInput.name  = `edu_services[${targetLang}][items][${index}][url]`;
-            }
-
-            if (fileInput)   fileInput.name   = `edu_service_img_${index}`;
-            if (oldImgInput) oldImgInput.name = `edu_services[${targetLang}][items][${index}][old_img]`;
-        });
-
-        const formData = new FormData(form);
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-            || formData.get('csrf_token')
-            || EDU_CSRF_TOKEN;
-
-        formData.set('csrf_token', csrfToken);
-
-        try {
-            const response = await fetch('/admin/settings/save', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-Token': csrfToken,
-                    'Accept': 'application/json'
-                },
-                body: formData
-            });
-
-            const rawText = await response.text();
-            let data;
-            try {
-                data = JSON.parse(rawText);
-            } catch (parseErr) {
-                console.error('Raw Server Response:', rawText);
-                window.showNotification(EDU_MODAL_TXT.invalid_resp, 'danger', EDU_MODAL_TXT);
-                form.dataset.submitting = 'false';
-                if (submitBtn) submitBtn.disabled = false;
+        document.addEventListener('submit', async function(e) {
+            const form = e.target;
+            if (!(form instanceof HTMLFormElement) || !eduFormIds.has(form.id)) {
                 return;
             }
 
-            if (data.success || data.status === 'success') {
-                window.showNotification(EDU_MODAL_TXT.save_success, 'success', EDU_MODAL_TXT);
-                setTimeout(() => window.location.reload(), 800);
-            } else {
-                window.showNotification(EDU_MODAL_TXT.save_error + (data.message || ''), 'danger', EDU_MODAL_TXT);
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            if (form.dataset.submitting === 'true') return;
+            form.dataset.submitting = 'true';
+
+            const submitBtn = document.querySelector(`button[form="${form.id}"][type="submit"]`)
+                || form.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
+            const targetLang = form.querySelector('input[name="targetLang"]')?.value || eduActiveLang;
+
+            // 1. إعادة ترقيم "لماذا الدراسة"
+            form.querySelectorAll('.edu-why-row-item').forEach((row, index) => {
+                const titleInput  = row.querySelector('.edu-why-title');
+                const descInput   = row.querySelector('.edu-why-desc');
+                const fileInput   = row.querySelector('.edu-why-file');
+                const oldImgInput = row.querySelector('.edu-why-old-img');
+
+                if (titleInput)  titleInput.name  = `edu_why[${targetLang}][items][${index}][title]`;
+                if (descInput)   descInput.name   = `edu_why[${targetLang}][items][${index}][desc]`;
+                if (fileInput)   fileInput.name   = `edu_why_img_${index}`;
+                if (oldImgInput) oldImgInput.name = `edu_why[${targetLang}][items][${index}][old_img]`;
+            });
+
+            // 2. إعادة ترقيم "خطوات الرحلة التعليمية"
+            form.querySelectorAll('.edu-timeline-row-item').forEach((row, index) => {
+                const titleInput    = row.querySelector('.edu-step-title');
+                const subtitleInput = row.querySelector('.edu-step-subtitle');
+                const orderInput    = row.querySelector('.edu-step-order');
+                const descInput     = row.querySelector('.edu-step-desc');
+                const fileInput     = row.querySelector('.edu-step-file');
+                const oldIconInput  = row.querySelector('.edu-step-old-icon');
+
+                if (titleInput)    titleInput.name    = `edu_timeline[${targetLang}][steps][${index}][title]`;
+                if (subtitleInput) subtitleInput.name = `edu_timeline[${targetLang}][steps][${index}][subtitle]`;
+                if (orderInput)    orderInput.name    = `edu_timeline[${targetLang}][steps][${index}][order]`;
+                if (descInput)     descInput.name     = `edu_timeline[${targetLang}][steps][${index}][desc]`;
+                if (fileInput)     fileInput.name     = `edu_timeline_icon_${index}`;
+                if (oldIconInput)  oldIconInput.name  = `edu_timeline[${targetLang}][steps][${index}][old_icon]`;
+            });
+
+            // 3. إعادة ترقيم "خدمات التعليم"
+            form.querySelectorAll('.edu-service-row-item').forEach((row, index) => {
+                const titleInput  = row.querySelector('.edu-srv-title');
+                const urlInput    = row.querySelector('.edu-srv-url');
+                const fileInput   = row.querySelector('.edu-srv-file');
+                const oldImgInput = row.querySelector('.edu-srv-old-img');
+
+                if (titleInput) titleInput.name = `edu_services[${targetLang}][items][${index}][title]`;
+
+                if (urlInput) {
+                    let val = urlInput.value.trim();
+                    if (val && val !== '#' && !val.startsWith('http') && !val.startsWith('/') && !val.startsWith('edu-services/') && !val.startsWith('job-services/')) {
+                        val = 'edu-services/' + val;
+                    }
+                    urlInput.value = val;
+                    urlInput.name  = `edu_services[${targetLang}][items][${index}][url]`;
+                }
+
+                if (fileInput)   fileInput.name   = `edu_service_img_${index}`;
+                if (oldImgInput) oldImgInput.name = `edu_services[${targetLang}][items][${index}][old_img]`;
+            });
+
+            const formData = new FormData(form);
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                || formData.get('csrf_token')
+                || eduCsrfToken;
+
+            formData.set('csrf_token', csrfToken);
+
+            try {
+                const response = await fetch('/admin/settings/save', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-Token': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                });
+
+                const rawText = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (parseErr) {
+                    console.error('Raw Server Response:', rawText);
+                    window.showNotification(eduModalTxt.invalid_resp, 'danger', eduModalTxt);
+                    form.dataset.submitting = 'false';
+                    if (submitBtn) submitBtn.disabled = false;
+                    return;
+                }
+
+                if (data.success || data.status === 'success') {
+                    window.showNotification(eduModalTxt.save_success, 'success', eduModalTxt);
+                    setTimeout(() => window.location.reload(), 800);
+                } else {
+                    window.showNotification(eduModalTxt.save_error + (data.message || ''), 'danger', eduModalTxt);
+                    form.dataset.submitting = 'false';
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            } catch (err) {
+                console.error('Fetch Error:', err);
+                window.showNotification(eduModalTxt.network_error, 'danger', eduModalTxt);
                 form.dataset.submitting = 'false';
                 if (submitBtn) submitBtn.disabled = false;
             }
-        } catch (err) {
-            console.error('Fetch Error:', err);
-            window.showNotification(EDU_MODAL_TXT.network_error, 'danger', EDU_MODAL_TXT);
-            form.dataset.submitting = 'false';
-            if (submitBtn) submitBtn.disabled = false;
-        }
-    }, true);
-});
+        }, true);
+    });
+})();
 </script>

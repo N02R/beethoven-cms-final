@@ -12,29 +12,29 @@ class PageContentSettingsService
     private const SUPPORTED_LANGS = ['de', 'en', 'ar'];
 
     /**
-     * خريطة ربط مفاتيح الصفحات في جدول pages بـ slugs وعناوين الخدمات في edu_services / job_services
+     * خريطة ربط مفاتيح الصفحات في جدول pages بـ slugs الخدمات في edu_services / job_services
      */
     private const PAGE_SERVICE_SLUGS = [
-        'arrival_page'             => ['arrival', 'ankunft', 'flughafen', 'استقبال', 'وصول'],
-        'bachelor_package_page'    => ['bachelor', 'bachelor-package', 'بكالوريوس'],
-        'check_page'               => ['check', 'zeugnis', 'شهادت', 'تحقق'],
-        'courses_page'             => ['courses', 'vorbereitung', 'تحضيرية'],
-        'coverletter_page'         => ['coverletter', 'anschreiben', 'خطاب الطلب', 'طلب'],
-        'cv_page'                  => ['cv', 'lebenslauf', 'السيرة الذاتية'],
-        'englishlang_page'         => ['englishlang', 'english', 'الإنجليزية'],
-        'financial_page'           => ['financial', 'finanzierung', 'الضمانات المالية', 'المغلق'],
-        'foundation_page'          => ['foundation', 'studienkolleg', 'التأسيسية'],
-        'general_page'             => ['general', 'visa', 'visum', 'التأشيرة'],
-        'germanlang_page'          => ['germanlang', 'german', 'الألمانية'],
-        'health_page'              => ['health', 'krankenversicherung', 'التأمين الصحي'],
-        'living_page'              => ['living', 'lebenshaltungskosten', 'المعيشة'],
-        'medical_packages_page'    => ['medical', 'medizin', 'الطبي'],
-        'job_agreements_page'      => ['job-agreements', 'agreements', 'اتفاقيات'],
-        'medical_specialties_page' => ['medical-specialties', 'specialties', 'التخصصات الطبية'],
-        'motivation_page'          => ['motivitionletter', 'motivationletter', 'motivationsschreiben', 'الدافع'],
-        'offers_page'              => ['offers', 'angebote', 'العروض'],
-        'pricelist_page'           => ['services-cost', 'pricelist', 'preisliste', 'الأسعار'],
-        'vocational_page'          => ['vocational', 'ausbildung', 'المهني'],
+        'arrival_page'             => ['arrival', 'ankunft', 'flughafen'],
+        'bachelor_package_page'    => ['bachelor', 'bachelor-package'],
+        'check_page'               => ['check', 'zeugnis'],
+        'courses_page'             => ['courses', 'vorbereitung'],
+        'coverletter_page'         => ['coverletter', 'anschreiben'],
+        'cv_page'                  => ['cv', 'lebenslauf'],
+        'englishlang_page'         => ['englishlang', 'english'],
+        'financial_page'           => ['financial', 'finanzierung'],
+        'foundation_page'          => ['foundation', 'studienkolleg'],
+        'general_page'             => ['general', 'visa', 'visum'],
+        'germanlang_page'          => ['germanlang', 'german'],
+        'health_page'              => ['health', 'krankenversicherung'],
+        'living_page'              => ['living', 'lebenshaltungskosten'],
+        'medical_packages_page'    => ['medical', 'medizin'],
+        'job_agreements_page'      => ['job-agreements', 'agreements'],
+        'medical_specialties_page' => ['medical-specialties', 'specialties'],
+        'motivation_page'          => ['motivitionletter', 'motivationletter', 'motivationsschreiben'],
+        'offers_page'              => ['offers', 'angebote'],
+        'pricelist_page'           => ['services-cost', 'pricelist', 'preisliste'],
+        'vocational_page'          => ['vocational', 'ausbildung'],
     ];
 
     private string $rootPath;
@@ -1134,11 +1134,10 @@ class PageContentSettingsService
             $allLangs[$targetLang] = $pageData;
             $this->savePageData($pdo, $dbKey, $allLangs);
 
-            // مزامنة صورة الهيرو مع بطاقات الخدمات المشتركة في edu_services و job_services
+            // مزامنة صورة الهيرو مع بطاقات الخدمات المشتركة في edu_services و job_services بدقة
             if (str_contains($action, '_hero') && !empty($pageData['hero_img'])) {
                 $slugCandidates = self::PAGE_SERVICE_SLUGS[$dbKey] ?? [];
-                $primarySlug = $slugCandidates[0] ?? str_replace('_page', '', $dbKey);
-                $this->syncServiceImageAcrossSettings($pdo, $primarySlug, (string)$pageData['hero_img'], $slugCandidates);
+                $this->syncServiceImageAcrossSettings($pdo, (string)$pageData['hero_img'], $slugCandidates);
             }
 
             $this->flushDeletedFiles();
@@ -1146,20 +1145,26 @@ class PageContentSettingsService
 
         } catch (Throwable $e) {
             error_log('PageContentSettingsService Error: ' . $e->getMessage());
-            return false;
+            throw $e;
         }
     }
 
-    private function syncServiceImageAcrossSettings(PDO $pdo, string $slugNeedle, string $newImgPath, array $extraNeedles = []): void
+    /**
+     * مزامنة صورة الهيرو فقط مع البطاقات التي يطابق مسار رابطها (url) الـ slug الخاص بالصفحة
+     */
+    private function syncServiceImageAcrossSettings(PDO $pdo, string $newImgPath, array $slugCandidates): void
     {
-        if ($slugNeedle === '' || $newImgPath === '') {
+        if ($newImgPath === '' || empty($slugCandidates)) {
             return;
         }
 
-        $needles = array_unique(array_filter(array_map(
+        $needles = array_values(array_unique(array_filter(array_map(
             static fn($val) => strtolower(trim((string)$val)),
-            array_merge([$slugNeedle], $extraNeedles)
-        )));
+            $slugCandidates
+        ))));
+        if (empty($needles)) {
+            return;
+        }
 
         $stmt = $pdo->prepare('SELECT id, setting_key, setting_value FROM global_settings WHERE setting_key IN (:k1, :k2)');
         $stmt->execute([
@@ -1187,21 +1192,29 @@ class PageContentSettingsService
 
             $sharedImgs = is_array($decoded['shared_items_img'] ?? null) ? $decoded['shared_items_img'] : [];
             $matchedIndices = [];
+            $maxItemsCount = 0;
 
             foreach (self::SUPPORTED_LANGS as $lang) {
                 $items = $decoded[$lang]['items'] ?? null;
                 if (!is_array($items)) {
                     continue;
                 }
+                if (count($items) > $maxItemsCount) {
+                    $maxItemsCount = count($items);
+                }
                 foreach ($items as $idx => $item) {
                     if (!is_array($item)) {
                         continue;
                     }
-                    $url   = strtolower(trim((string)($item['url'] ?? '')));
-                    $title = strtolower(trim((string)($item['title'] ?? '')));
+                    $url = strtolower(trim((string)($item['url'] ?? '')));
+                    $cleanUrl = trim(preg_replace('/^(https?:\/\/[^\/]+)?\/?(ar|en|de)?\/?(edu-services|job-services|services)\//i', '', $url), '/');
+                    if ($cleanUrl === '' || $cleanUrl === '#') {
+                        continue;
+                    }
+
                     $isMatch = false;
                     foreach ($needles as $needle) {
-                        if ($needle !== '' && (str_contains($url, $needle) || str_contains($title, $needle))) {
+                        if ($needle !== '' && ($cleanUrl === $needle || str_ends_with($cleanUrl, '/' . $needle) || str_starts_with($cleanUrl, $needle . '/'))) {
                             $isMatch = true;
                             break;
                         }
@@ -1215,6 +1228,9 @@ class PageContentSettingsService
             }
 
             if (!empty($matchedIndices)) {
+                if ($maxItemsCount > 0 && count($sharedImgs) > $maxItemsCount) {
+                    $sharedImgs = array_slice($sharedImgs, 0, $maxItemsCount);
+                }
                 foreach (array_keys($matchedIndices) as $idx) {
                     $sharedImgs[$idx] = $newImgPath;
                 }

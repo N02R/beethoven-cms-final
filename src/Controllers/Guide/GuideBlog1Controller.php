@@ -11,71 +11,47 @@ use Throwable;
 class GuideBlog1Controller
 {
     private const SUPPORTED_LANGS = ['de', 'en', 'ar'];
+    private const SESSION_TIMEOUT = 1800; // 30 دقيقة
 
-    public function index(string $lang = 'de'): void
+    public function index(string $langCode = 'de'): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            ini_set('session.cookie_httponly', '1');
-            ini_set('session.use_strict_mode', '1');
-            if (
-                (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
-                (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
-            ) {
-                ini_set('session.cookie_secure', '1');
-            }
-            session_start();
-        }
+        $this->initSecureSession();
 
-        $cleanLang = strtolower(trim($lang));
+        // 1. حصر اللغة في القائمة البيضاء المعتمدة (de | en | ar)
+        $cleanLang = strtolower(trim($langCode));
         if (!in_array($cleanLang, self::SUPPORTED_LANGS, true)) {
-            $sessionLang = strtolower(trim((string)($_SESSION['site_lang'] ?? '')));
+            $sessionLang = strtolower(trim((string)($_SESSION['site_lang'] ?? 'de')));
             $cleanLang = in_array($sessionLang, self::SUPPORTED_LANGS, true) ? $sessionLang : 'de';
         }
-        $_SESSION['site_lang'] = $cleanLang;
 
+        $_SESSION['site_lang'] = $cleanLang;
         $current_lang = $cleanLang;
         $current_dir  = ($current_lang === 'ar') ? 'rtl' : 'ltr';
-        $path_prefix  = '/' . $current_lang . '/';
 
-        $root_path = realpath(__DIR__ . '/../../../');
-        if ($root_path === false) {
-            $root_path = dirname(__DIR__, 3);
-        }
+        // 2. تحميل ملف الترجمة مع التراجع الآمن إلى الألمانية (de) ثم الإنجليزية (en) ثم العربية (ar)
+        $lang = $this->loadLanguageArray($current_lang);
 
-        $data = [];
-        if (class_exists(SiteModel::class) && method_exists(SiteModel::class, 'getGlobalData')) {
-            $globalData = SiteModel::getGlobalData();
-            if (is_array($globalData)) {
-                $data = $globalData;
-            }
-        }
+        // 3. جلب بيانات الهيدر والفوتر ودمجها مع بيانات المقال الأول في الدليل
+        $globalData = class_exists(SiteModel::class) && method_exists(SiteModel::class, 'getGlobalData')
+            ? SiteModel::getGlobalData()
+            : [];
 
-        $rawBlogPage = [];
-        $guide_data  = [];
-        if (class_exists(GuideBlogOneModel::class)) {
-            if (method_exists(GuideBlogOneModel::class, 'getRawGuideData')) {
-                $rawBlogPage = GuideBlogOneModel::getRawGuideData();
-            }
-            if (method_exists(GuideBlogOneModel::class, 'getLocalizedGuideData')) {
-                $guide_data = GuideBlogOneModel::getLocalizedGuideData($current_lang);
-            } elseif (method_exists(GuideBlogOneModel::class, 'getGuideData')) {
-                $fallbackAll = GuideBlogOneModel::getGuideData();
-                $guide_data = is_array($fallbackAll[$current_lang] ?? null)
-                    ? $fallbackAll[$current_lang]
-                    : (is_array($fallbackAll) ? $fallbackAll : []);
-            }
-        }
+        $rawBlogPage = class_exists(GuideBlogOneModel::class) && method_exists(GuideBlogOneModel::class, 'getRawGuideData')
+            ? GuideBlogOneModel::getRawGuideData()
+            : [];
 
-        $sharedHeroImg = (string)($guide_data['shared_hero_img'] ?? ($rawBlogPage['shared_hero_img'] ?? ($guide_data['hero_img'] ?? '')));
-        $sharedHeroPos = (string)($guide_data['shared_hero_position'] ?? ($rawBlogPage['shared_hero_position'] ?? ($guide_data['hero_position'] ?? 'center center')));
-        $sharedWhyImgs = is_array($guide_data['shared_why_img'] ?? null)
-            ? $guide_data['shared_why_img']
-            : (is_array($rawBlogPage['shared_why_img'] ?? null) ? $rawBlogPage['shared_why_img'] : []);
+        $guide_data = class_exists(GuideBlogOneModel::class) && method_exists(GuideBlogOneModel::class, 'getGuideData')
+            ? GuideBlogOneModel::getGuideData($current_lang)
+            : [];
 
-        $is_logged_in = isset($_SESSION['is_logged_in']) && $_SESSION['is_logged_in'] === true;
-        $user_role    = (string)($_SESSION['role'] ?? '');
-        $is_admin     = $is_logged_in && ($user_role === 'admin' || $user_role === 'super_admin');
-        $admin_name   = (string)($_SESSION['admin_name'] ?? 'المشرف');
+        $data = array_merge(
+            is_array($globalData) ? $globalData : [],
+            is_array($guide_data) ? $guide_data : []
+        );
+
+        // 4. التحقق الصارم من صلاحية المشرف وحماية الجلسة
+        $is_admin     = $this->verifyAdminSession();
+        $is_logged_in = $is_admin;
 
         $csrf_token = '';
         try {
@@ -88,14 +64,18 @@ class GuideBlog1Controller
         if ($csrf_token === '') {
             if (!empty($_SESSION['csrf_token']) && is_string($_SESSION['csrf_token'])) {
                 $csrf_token = $_SESSION['csrf_token'];
-            } else {
+            } elseif (!headers_sent()) {
                 $csrf_token = bin2hex(random_bytes(32));
                 $_SESSION['csrf_token'] = $csrf_token;
             }
         }
 
-        $data['current_lang']       = $current_lang;
-        $data['current_dir']        = $current_dir;
+        $sharedHeroImg = (string)($guide_data['shared_hero_img'] ?? ($rawBlogPage['shared_hero_img'] ?? ($guide_data['hero_img'] ?? '')));
+        $sharedHeroPos = (string)($guide_data['shared_hero_position'] ?? ($rawBlogPage['shared_hero_position'] ?? ($guide_data['hero_position'] ?? 'center center')));
+        $sharedWhyImgs = is_array($guide_data['shared_why_img'] ?? null)
+            ? $guide_data['shared_why_img']
+            : (is_array($rawBlogPage['shared_why_img'] ?? null) ? $rawBlogPage['shared_why_img'] : []);
+
         $data['guide_blog1']        = $rawBlogPage;
         $data['guide_data']         = $guide_data;
         $data['shared_hero_img']    = $sharedHeroImg;
@@ -103,43 +83,107 @@ class GuideBlog1Controller
         $data['shared_why_img']     = $sharedWhyImgs;
         $data['is_admin']           = $is_admin;
         $data['is_logged_in']       = $is_logged_in;
-        $data['admin_name']         = $admin_name;
+        $data['admin_name']         = (string)($_SESSION['admin_name'] ?? 'Admin');
         $data['csrf_token']         = $csrf_token;
-        $data['path_prefix']        = $path_prefix;
+        $data['current_lang']       = $current_lang;
+        $data['current_dir']        = $current_dir;
 
-        $page_css = [
-            '/assets/css/education.css',
-            '/assets/css/edu-services.css',
-        ];
+        $currentSettings = $data;
+        $path_prefix     = '/';
+        $page_css        = ['/assets/css/style.css', '/assets/css/education.css', '/assets/css/edu-services.css'];
 
-        $header_file = $root_path . '/src/Views/partials/header.php';
+        extract($data, EXTR_SKIP);
+
+        // 5. عرض الهيدر، صفحة المقال الأول، والفوتر بالترتيب القياسي
+        $viewsRoot = __DIR__ . '/../../Views';
+
+        $header_file = $viewsRoot . '/partials/header.php';
         if (is_file($header_file)) {
             include_once $header_file;
-        } else {
-            http_response_code(500);
-            echo '<div class="container py-3 text-danger">Unable to load site header.</div>';
         }
 
-        $view_file = $root_path . '/src/Views/guide/guide-blog1.php';
+        $view_file = $viewsRoot . '/guide/guide-blog1.php';
         if (is_file($view_file)) {
             require_once $view_file;
-        } else {
-            http_response_code(404);
-            echo '<div class="container py-5 text-center"><h3>Article view not found.</h3></div>';
         }
 
-        if ($is_admin) {
-            $modals_file = $root_path . '/src/Views/guide/includes/admin_guide_blog1_modals.php';
-            if (is_file($modals_file)) {
-                include_once $modals_file;
+        $footer_file = $viewsRoot . '/partials/footer.php';
+        if (is_file($footer_file)) {
+            include_once $footer_file;
+        }
+    }
+
+    private function initSecureSession(): void
+    {
+        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+            $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+                || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string)$_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+
+            ini_set('session.use_strict_mode', '1');
+            ini_set('session.use_only_cookies', '1');
+
+            session_set_cookie_params([
+                'lifetime' => 0,
+                'path'     => '/',
+                'domain'   => '',
+                'secure'   => $isSecure,
+                'httponly' => true,
+                'samesite' => 'Strict',
+            ]);
+
+            session_start();
+        }
+    }
+
+    private function loadLanguageArray(string $langCode): array
+    {
+        $langDir    = __DIR__ . '/../../Lang/';
+        $candidates = [$langCode, 'de', 'en', 'ar'];
+
+        foreach (array_unique($candidates) as $code) {
+            $file = $langDir . $code . '.php';
+            if (is_file($file)) {
+                $loaded = require $file;
+                if (is_array($loaded)) {
+                    return $loaded;
+                }
             }
         }
 
-        $footer_file = $root_path . '/src/Views/partials/footer.php';
-        if (is_file($footer_file)) {
-            include_once $footer_file;
-        } else {
-            echo '<div class="container py-3 text-danger">Unable to load site footer.</div>';
+        return [];
+    }
+
+    private function verifyAdminSession(): bool
+    {
+        if (empty($_SESSION['is_logged_in']) || $_SESSION['is_logged_in'] !== true) {
+            return false;
         }
+
+        $role = (string)($_SESSION['role'] ?? '');
+        if (!in_array($role, ['admin', 'super_admin'], true)) {
+            return false;
+        }
+
+        $lastActivity = (int)($_SESSION['LAST_ACTIVITY'] ?? 0);
+        if ($lastActivity > 0 && (time() - $lastActivity) > self::SESSION_TIMEOUT) {
+            $this->clearAdminSession();
+            return false;
+        }
+
+        $currentAgentHash = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+        if (!empty($_SESSION['user_agent_hash']) && !hash_equals((string)$_SESSION['user_agent_hash'], $currentAgentHash)) {
+            $this->clearAdminSession();
+            return false;
+        }
+
+        $_SESSION['LAST_ACTIVITY'] = time();
+        return true;
+    }
+
+    private function clearAdminSession(): void
+    {
+        $_SESSION['is_logged_in'] = false;
+        unset($_SESSION['role'], $_SESSION['admin_id'], $_SESSION['admin_name'], $_SESSION['LAST_ACTIVITY'], $_SESSION['user_agent_hash']);
     }
 }

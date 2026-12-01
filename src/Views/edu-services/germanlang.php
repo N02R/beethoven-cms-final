@@ -70,7 +70,98 @@ $i18nDefaults = [
 $txt = $i18nDefaults[$current_lang];
 
 $data = is_array($data ?? null) ? $data : [];
-$german_data = is_array($german_data ?? null) ? $german_data : (is_array($germanlang_page ?? null) ? $germanlang_page : ($data['german_data'] ?? []));
+$rawGermanPage = [];
+
+foreach (['germanlang_page', 'page_data', 'german_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawGermanPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawGermanPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawGermanPage) && is_array($german_data ?? null) && !empty($german_data)) {
+    $rawGermanPage = $german_data;
+} elseif (empty($rawGermanPage) && is_array($germanlang_page ?? null) && !empty($germanlang_page)) {
+    $rawGermanPage = $germanlang_page;
+}
+
+if (empty($rawGermanPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'germanlang_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawGermanPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawGermanPage[$current_lang]) && is_array($rawGermanPage[$current_lang])) {
+    $german_data = $rawGermanPage[$current_lang];
+} elseif (isset($rawGermanPage['de']) && is_array($rawGermanPage['de'])) {
+    $german_data = $rawGermanPage['de'];
+} elseif (is_array($german_data ?? null)) {
+    $german_data = $german_data;
+} else {
+    $german_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedGermanHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawGermanPage[$rootKey]) && is_string($rawGermanPage[$rootKey]) && trim($rawGermanPage[$rootKey]) !== '') {
+        $sharedGermanHeroImg = trim($rawGermanPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedGermanHeroImg === '' && is_string($german_data['hero_img'] ?? null) && trim($german_data['hero_img']) !== '') {
+    $sharedGermanHeroImg = trim($german_data['hero_img']);
+}
+if ($sharedGermanHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawGermanPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedGermanHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedGermanHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawGermanPage[$posKey]) && is_string($rawGermanPage[$posKey]) && trim($rawGermanPage[$posKey]) !== '') {
+        $sharedGermanHeroPos = trim($rawGermanPage[$posKey]);
+        break;
+    }
+}
+if ($sharedGermanHeroPos === '' && is_string($german_data['hero_position'] ?? null) && trim($german_data['hero_position']) !== '') {
+    $sharedGermanHeroPos = trim($german_data['hero_position']);
+}
+if ($sharedGermanHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawGermanPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedGermanHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedGermanHeroPos === '') {
+    $sharedGermanHeroPos = 'center center';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -122,8 +213,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($german_data['hero_img'] ?? null, 'assets/img/education/servicesimg4.png');
-    $hero_pos = htmlspecialchars((string)($german_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedGermanHeroImg !== '' ? $sharedGermanHeroImg : null, 'assets/img/education/servicesimg4.png');
+    $hero_pos = htmlspecialchars($sharedGermanHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="germanlang-hero custom-hero" 
@@ -166,27 +257,23 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         $levels_list  = is_array($levels_sec['levels_list'] ?? null) ? $levels_sec['levels_list'] : [];
         ?>
         <h5 class="mb-4 advice-text"><?php echo htmlspecialchars($levels_title, ENT_QUOTES, 'UTF-8'); ?></h5>
-        <ul class="star-list list-unstyled">
-          <div class="row">
-            <?php if (!empty($levels_list)): ?>
-              <?php foreach ($levels_list as $level): 
-                  if (empty($level)) continue;
-              ?>
-                <div class="col-lg-4 col-md-6 col-sm-12 mb-3">
-                  <li>
-                    <p class="mb-0 d-flex align-items-start">
-                      <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
-                      <span><?php echo htmlspecialchars((string)$level, ENT_QUOTES, 'UTF-8'); ?></span>
-                    </p>
-                  </li>
-                </div>
-              <?php endforeach; ?>
-            <?php else: ?>
-              <div class="col-12 text-muted">
-                <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
-              </div>
-            <?php endif; ?>
-          </div>
+        <ul class="star-list list-unstyled row">
+          <?php if (!empty($levels_list)): ?>
+            <?php foreach ($levels_list as $level): 
+                if (empty($level)) continue;
+            ?>
+              <li class="col-lg-4 col-md-6 col-sm-12 mb-3">
+                <p class="mb-0 d-flex align-items-start">
+                  <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
+                  <span><?php echo htmlspecialchars((string)$level, ENT_QUOTES, 'UTF-8'); ?></span>
+                </p>
+              </li>
+            <?php endforeach; ?>
+          <?php else: ?>
+            <li class="col-12 text-muted">
+              <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
+            </li>
+          <?php endif; ?>
         </ul>
       </div>
     </div>
@@ -263,7 +350,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $german_modals_file = __DIR__ . '/includes/admin_german_modals.php';
-if ($is_admin_active && file_exists($german_modals_file)) { 
+if ($is_admin_active && is_file($german_modals_file)) { 
     include_once $german_modals_file; 
 }
 ?>

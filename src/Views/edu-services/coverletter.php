@@ -75,8 +75,110 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeAssetHref = static function (string $rawUrl): string {
+    $clean = trim($rawUrl);
+    if ($clean === '' || $clean === '#') {
+        return '#';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '#';
+    }
+    return get_image_url($clean);
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$cover = is_array($cover ?? null) ? $cover : (is_array($coverletter_page ?? null) ? $coverletter_page : ($data['coverletter_page'] ?? []));
+$rawCoverPage = [];
+
+foreach (['coverletter_page', 'page_data', 'cover_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawCoverPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawCoverPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawCoverPage) && is_array($coverletter_page ?? null) && !empty($coverletter_page)) {
+    $rawCoverPage = $coverletter_page;
+} elseif (empty($rawCoverPage) && is_array($cover ?? null) && !empty($cover)) {
+    $rawCoverPage = $cover;
+}
+
+if (empty($rawCoverPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'coverletter_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawCoverPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawCoverPage[$current_lang]) && is_array($rawCoverPage[$current_lang])) {
+    $cover = $rawCoverPage[$current_lang];
+} elseif (isset($rawCoverPage['de']) && is_array($rawCoverPage['de'])) {
+    $cover = $rawCoverPage['de'];
+} elseif (is_array($cover ?? null)) {
+    $cover = $cover;
+} else {
+    $cover = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedCoverHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawCoverPage[$rootKey]) && is_string($rawCoverPage[$rootKey]) && trim($rawCoverPage[$rootKey]) !== '') {
+        $sharedCoverHeroImg = trim($rawCoverPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedCoverHeroImg === '' && is_string($cover['hero_img'] ?? null) && trim($cover['hero_img']) !== '') {
+    $sharedCoverHeroImg = trim($cover['hero_img']);
+}
+if ($sharedCoverHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawCoverPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedCoverHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedCoverHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawCoverPage[$posKey]) && is_string($rawCoverPage[$posKey]) && trim($rawCoverPage[$posKey]) !== '') {
+        $sharedCoverHeroPos = trim($rawCoverPage[$posKey]);
+        break;
+    }
+}
+if ($sharedCoverHeroPos === '' && is_string($cover['hero_position'] ?? null) && trim($cover['hero_position']) !== '') {
+    $sharedCoverHeroPos = trim($cover['hero_position']);
+}
+if ($sharedCoverHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawCoverPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedCoverHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedCoverHeroPos === '') {
+    $sharedCoverHeroPos = 'center -30px';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -128,8 +230,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($cover['hero_img'] ?? null, 'assets/img/education/servicesimg1.jpg');
-    $hero_pos = htmlspecialchars((string)($cover['hero_position'] ?? 'center -30px'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedCoverHeroImg !== '' ? $sharedCoverHeroImg : null, 'assets/img/education/servicesimg1.jpg');
+    $hero_pos = htmlspecialchars($sharedCoverHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="coverLetter-hero custom-hero"
@@ -243,10 +345,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
                 if (!is_array($item)) continue;
                 $is_pdf = (strtolower((string)($item['type'] ?? '')) === 'pdf');
                 $icon = $is_pdf ? 'assets/img/Grouppdf.webp' : 'assets/img/Groupword.webp';
-                $fileUrl = (string)($item['file'] ?? '#');
-                $safeHref = ($fileUrl !== '' && $fileUrl !== '#')
-                    ? get_image_url($fileUrl)
-                    : '#';
+                $safeHref = $sanitizeAssetHref((string)($item['file'] ?? '#'));
         ?>
           <div class="col-lg-12">
             <div class="download-card mb-3">
@@ -281,7 +380,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php 
 $cover_modals_file = __DIR__ . '/includes/admin_cover_modals.php';
-if ($is_admin_active && file_exists($cover_modals_file)) { 
+if ($is_admin_active && is_file($cover_modals_file)) { 
     include_once $cover_modals_file; 
 }
 ?>

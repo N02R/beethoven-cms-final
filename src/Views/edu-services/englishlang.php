@@ -73,7 +73,98 @@ $i18nDefaults = [
 $txt = $i18nDefaults[$current_lang];
 
 $data = is_array($data ?? null) ? $data : [];
-$english_data = is_array($english_data ?? null) ? $english_data : (is_array($englishlang_page ?? null) ? $englishlang_page : ($data['english_data'] ?? []));
+$rawEnglishPage = [];
+
+foreach (['englishlang_page', 'page_data', 'english_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawEnglishPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawEnglishPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawEnglishPage) && is_array($english_data ?? null) && !empty($english_data)) {
+    $rawEnglishPage = $english_data;
+} elseif (empty($rawEnglishPage) && is_array($englishlang_page ?? null) && !empty($englishlang_page)) {
+    $rawEnglishPage = $englishlang_page;
+}
+
+if (empty($rawEnglishPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'englishlang_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawEnglishPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawEnglishPage[$current_lang]) && is_array($rawEnglishPage[$current_lang])) {
+    $english_data = $rawEnglishPage[$current_lang];
+} elseif (isset($rawEnglishPage['de']) && is_array($rawEnglishPage['de'])) {
+    $english_data = $rawEnglishPage['de'];
+} elseif (is_array($english_data ?? null)) {
+    $english_data = $english_data;
+} else {
+    $english_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedEnglishHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawEnglishPage[$rootKey]) && is_string($rawEnglishPage[$rootKey]) && trim($rawEnglishPage[$rootKey]) !== '') {
+        $sharedEnglishHeroImg = trim($rawEnglishPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedEnglishHeroImg === '' && is_string($english_data['hero_img'] ?? null) && trim($english_data['hero_img']) !== '') {
+    $sharedEnglishHeroImg = trim($english_data['hero_img']);
+}
+if ($sharedEnglishHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawEnglishPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedEnglishHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedEnglishHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawEnglishPage[$posKey]) && is_string($rawEnglishPage[$posKey]) && trim($rawEnglishPage[$posKey]) !== '') {
+        $sharedEnglishHeroPos = trim($rawEnglishPage[$posKey]);
+        break;
+    }
+}
+if ($sharedEnglishHeroPos === '' && is_string($english_data['hero_position'] ?? null) && trim($english_data['hero_position']) !== '') {
+    $sharedEnglishHeroPos = trim($english_data['hero_position']);
+}
+if ($sharedEnglishHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawEnglishPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedEnglishHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedEnglishHeroPos === '') {
+    $sharedEnglishHeroPos = 'center center';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -125,8 +216,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($english_data['hero_img'] ?? null, 'assets/img/education/servicesimg5.png');
-    $hero_pos = htmlspecialchars((string)($english_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedEnglishHeroImg !== '' ? $sharedEnglishHeroImg : null, 'assets/img/education/servicesimg5.png');
+    $hero_pos = htmlspecialchars($sharedEnglishHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="germanlang-hero custom-hero"
@@ -199,31 +290,27 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         <?php endif; ?>
 
         <h5 class="advice-text mb-4"><?php echo htmlspecialchars((string)($english_data['lang_title'] ?? $txt['lang_title']), ENT_QUOTES, 'UTF-8'); ?></h5>
-        <ul class="star-list list-unstyled">
-          <div class="row">
-            <?php 
-            $lang_points = $english_data['lang_points'] ?? [];
-            if (is_array($lang_points) && !empty($lang_points)):
-                foreach ($lang_points as $point): 
-                    if (empty($point)) continue;
-            ?>
-              <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
-                <li>
-                  <p class="d-flex align-items-start">
-                    <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
-                    <span><?php echo htmlspecialchars((string)$point, ENT_QUOTES, 'UTF-8'); ?></span>
-                  </p>
-                </li>
-              </div>
-            <?php 
-                endforeach;
-            else:
-            ?>
-              <div class="col-12 text-muted">
-                <p><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
-              </div>
-            <?php endif; ?>
-          </div>
+        <ul class="star-list list-unstyled row">
+          <?php 
+          $lang_points = $english_data['lang_points'] ?? [];
+          if (is_array($lang_points) && !empty($lang_points)):
+              foreach ($lang_points as $point): 
+                  if (empty($point)) continue;
+          ?>
+            <li class="col-lg-6 col-md-6 col-sm-12 mb-3">
+              <p class="d-flex align-items-start mb-0">
+                <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
+                <span><?php echo htmlspecialchars((string)$point, ENT_QUOTES, 'UTF-8'); ?></span>
+              </p>
+            </li>
+          <?php 
+              endforeach;
+          else:
+          ?>
+            <li class="col-12 text-muted">
+              <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
+            </li>
+          <?php endif; ?>
         </ul>
       </div>
     </div>
@@ -247,7 +334,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $english_modals_file = __DIR__ . '/includes/admin_english_modals.php';
-if ($is_admin_active && file_exists($english_modals_file)) { 
+if ($is_admin_active && is_file($english_modals_file)) { 
     include_once $english_modals_file; 
 }
 ?>

@@ -66,8 +66,113 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeExternalHref = static function (string $rawUrl): string {
+    $clean = trim($rawUrl);
+    if ($clean === '' || $clean === '#') {
+        return '';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '';
+    }
+    if (!preg_match('/^(https?:\/\/|\/)/i', $clean)) {
+        return '';
+    }
+    return $clean;
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$health_data = is_array($health_data ?? null) ? $health_data : (is_array($health_page ?? null) ? $health_page : ($data['health_data'] ?? []));
+$rawHealthPage = [];
+
+foreach (['health_page', 'page_data', 'health_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawHealthPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawHealthPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawHealthPage) && is_array($health_data ?? null) && !empty($health_data)) {
+    $rawHealthPage = $health_data;
+} elseif (empty($rawHealthPage) && is_array($health_page ?? null) && !empty($health_page)) {
+    $rawHealthPage = $health_page;
+}
+
+if (empty($rawHealthPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'health_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawHealthPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawHealthPage[$current_lang]) && is_array($rawHealthPage[$current_lang])) {
+    $health_data = $rawHealthPage[$current_lang];
+} elseif (isset($rawHealthPage['de']) && is_array($rawHealthPage['de'])) {
+    $health_data = $rawHealthPage['de'];
+} elseif (is_array($health_data ?? null)) {
+    $health_data = $health_data;
+} else {
+    $health_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedHealthHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawHealthPage[$rootKey]) && is_string($rawHealthPage[$rootKey]) && trim($rawHealthPage[$rootKey]) !== '') {
+        $sharedHealthHeroImg = trim($rawHealthPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedHealthHeroImg === '' && is_string($health_data['hero_img'] ?? null) && trim($health_data['hero_img']) !== '') {
+    $sharedHealthHeroImg = trim($health_data['hero_img']);
+}
+if ($sharedHealthHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawHealthPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedHealthHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedHealthHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawHealthPage[$posKey]) && is_string($rawHealthPage[$posKey]) && trim($rawHealthPage[$posKey]) !== '') {
+        $sharedHealthHeroPos = trim($rawHealthPage[$posKey]);
+        break;
+    }
+}
+if ($sharedHealthHeroPos === '' && is_string($health_data['hero_position'] ?? null) && trim($health_data['hero_position']) !== '') {
+    $sharedHealthHeroPos = trim($health_data['hero_position']);
+}
+if ($sharedHealthHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawHealthPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedHealthHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedHealthHeroPos === '') {
+    $sharedHealthHeroPos = 'center center';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -119,8 +224,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($health_data['hero_img'] ?? null, 'assets/img/education/servicesimg6.png');
-    $hero_pos = htmlspecialchars((string)($health_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedHealthHeroImg !== '' ? $sharedHealthHeroImg : null, 'assets/img/education/servicesimg6.png');
+    $hero_pos = htmlspecialchars($sharedHealthHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="health-hero custom-hero" 
@@ -191,31 +296,27 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         <?php endif; ?>
 
         <h5 class="advice-text mb-4"><?php echo htmlspecialchars((string)($health_data['note_title'] ?? $txt['note_ttl']), ENT_QUOTES, 'UTF-8'); ?></h5>
-        <ul class="star-list list-unstyled">
-          <div class="row">
-            <?php 
-            $notes = $health_data['notes'] ?? [];
-            if (is_array($notes) && !empty($notes)):
-                foreach ($notes as $note): 
-                    if (empty($note)) continue;
-            ?>
-              <div class="col-lg-4 col-md-6 col-sm-12 mb-2">
-                <li>
-                  <p class="mb-0 d-flex align-items-start">
-                    <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
-                    <span><?php echo htmlspecialchars((string)$note, ENT_QUOTES, 'UTF-8'); ?></span>
-                  </p>
-                </li>
-              </div>
-            <?php 
-                endforeach;
-            else:
-            ?>
-              <div class="col-12 text-muted">
-                <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
-              </div>
-            <?php endif; ?>
-          </div>
+        <ul class="star-list list-unstyled row">
+          <?php 
+          $notes = $health_data['notes'] ?? [];
+          if (is_array($notes) && !empty($notes)):
+              foreach ($notes as $note): 
+                  if (empty($note)) continue;
+          ?>
+            <li class="col-lg-4 col-md-6 col-sm-12 mb-2">
+              <p class="mb-0 d-flex align-items-start">
+                <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
+                <span><?php echo htmlspecialchars((string)$note, ENT_QUOTES, 'UTF-8'); ?></span>
+              </p>
+            </li>
+          <?php 
+              endforeach;
+          else:
+          ?>
+            <li class="col-12 text-muted">
+              <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
+            </li>
+          <?php endif; ?>
         </ul>
       </div>
     </div>
@@ -242,13 +343,13 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
                 if (!is_array($link_item)) continue;
                 $is_active_link = !empty($link_item['active']);
                 $link_class = $is_active_link ? 'link active mt-4' : 'link mt-4';
-                $link_url   = trim((string)($link_item['url'] ?? ''));
+                $safeLinkUrl = $sanitizeExternalHref((string)($link_item['url'] ?? ''));
                 $link_text  = (string)($link_item['text'] ?? '');
         ?>
           <div class="<?php echo $link_class; ?>">
             <p class="text-center mb-0">
-              <?php if ($link_url !== '' && $link_url !== '#'): ?>
-                <a href="<?php echo htmlspecialchars($link_url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener" class="text-decoration-none text-inherit" style="color: inherit;">
+              <?php if ($safeLinkUrl !== ''): ?>
+                <a href="<?php echo htmlspecialchars($safeLinkUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" class="text-decoration-none" style="color: inherit;">
                   <?php echo htmlspecialchars($link_text, ENT_QUOTES, 'UTF-8'); ?>
                 </a>
               <?php else: ?>
@@ -269,7 +370,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $health_modals_file = __DIR__ . '/includes/admin_health_modals.php';
-if ($is_admin_active && file_exists($health_modals_file)) { 
+if ($is_admin_active && is_file($health_modals_file)) { 
     include_once $health_modals_file; 
 }
 ?>

@@ -69,8 +69,110 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeAssetHref = static function (string $rawUrl): string {
+    $clean = trim($rawUrl);
+    if ($clean === '' || $clean === '#') {
+        return '#';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '#';
+    }
+    return get_image_url($clean);
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$cv_data = is_array($cv_data ?? null) ? $cv_data : (is_array($cv_page ?? null) ? $cv_page : ($data['cv_data'] ?? []));
+$rawCvPage = [];
+
+foreach (['cv_page', 'page_data', 'cv_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawCvPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawCvPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawCvPage) && is_array($cv_data ?? null) && !empty($cv_data)) {
+    $rawCvPage = $cv_data;
+} elseif (empty($rawCvPage) && is_array($cv_page ?? null) && !empty($cv_page)) {
+    $rawCvPage = $cv_page;
+}
+
+if (empty($rawCvPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'cv_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawCvPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawCvPage[$current_lang]) && is_array($rawCvPage[$current_lang])) {
+    $cv_data = $rawCvPage[$current_lang];
+} elseif (isset($rawCvPage['de']) && is_array($rawCvPage['de'])) {
+    $cv_data = $rawCvPage['de'];
+} elseif (is_array($cv_data ?? null)) {
+    $cv_data = $cv_data;
+} else {
+    $cv_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedCvHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawCvPage[$rootKey]) && is_string($rawCvPage[$rootKey]) && trim($rawCvPage[$rootKey]) !== '') {
+        $sharedCvHeroImg = trim($rawCvPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedCvHeroImg === '' && is_string($cv_data['hero_img'] ?? null) && trim($cv_data['hero_img']) !== '') {
+    $sharedCvHeroImg = trim($cv_data['hero_img']);
+}
+if ($sharedCvHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawCvPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedCvHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedCvHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawCvPage[$posKey]) && is_string($rawCvPage[$posKey]) && trim($rawCvPage[$posKey]) !== '') {
+        $sharedCvHeroPos = trim($rawCvPage[$posKey]);
+        break;
+    }
+}
+if ($sharedCvHeroPos === '' && is_string($cv_data['hero_position'] ?? null) && trim($cv_data['hero_position']) !== '') {
+    $sharedCvHeroPos = trim($cv_data['hero_position']);
+}
+if ($sharedCvHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawCvPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedCvHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedCvHeroPos === '') {
+    $sharedCvHeroPos = 'center -30px';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -122,8 +224,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($cv_data['hero_img'] ?? null, 'assets/img/education/servicesimg2.jpg');
-    $hero_pos = htmlspecialchars((string)($cv_data['hero_position'] ?? 'center -30px'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedCvHeroImg !== '' ? $sharedCvHeroImg : null, 'assets/img/education/servicesimg2.jpg');
+    $hero_pos = htmlspecialchars($sharedCvHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="coverLetter-hero custom-hero"
@@ -205,10 +307,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
                 $is_pdf  = (strtolower((string)($item['type'] ?? '')) === 'pdf');
                 $icon    = $is_pdf ? 'assets/img/Grouppdf.webp' : 'assets/img/Groupword.webp';
                 $is_last = ($index === $total_items - 1);
-                $fileUrl = (string)($item['file'] ?? '#');
-                $safeHref = ($fileUrl !== '' && $fileUrl !== '#')
-                    ? get_image_url($fileUrl)
-                    : '#';
+                $safeHref = $sanitizeAssetHref((string)($item['file'] ?? '#'));
         ?>
           <div class="col-lg-12 col-md-12 col-sm-12">
             <div class="download-card <?php echo !$is_last ? 'mb-3' : ''; ?>">
@@ -243,7 +342,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php 
 $cv_modals_file = __DIR__ . '/includes/admin_cv_modals.php';
-if ($is_admin_active && file_exists($cv_modals_file)) { 
+if ($is_admin_active && is_file($cv_modals_file)) { 
     include_once $cv_modals_file; 
 }
 ?>

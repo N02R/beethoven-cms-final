@@ -69,10 +69,113 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeDownloadHref = static function (string $rawFile): string {
+    $clean = trim($rawFile);
+    if ($clean === '' || $clean === '#') {
+        return '#';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '#';
+    }
+    if (preg_match('/^https?:\/\//i', $clean)) {
+        return $clean;
+    }
+    return '/' . ltrim($clean, '/');
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$medical_data = is_array($medical_data ?? null)
-    ? $medical_data
-    : (is_array($medical_packages_page ?? null) ? $medical_packages_page : ($data['medical_data'] ?? []));
+$rawMedicalPage = [];
+
+foreach (['medical_packages_page', 'page_data', 'medical_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawMedicalPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawMedicalPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawMedicalPage) && is_array($medical_data ?? null) && !empty($medical_data)) {
+    $rawMedicalPage = $medical_data;
+} elseif (empty($rawMedicalPage) && is_array($medical_packages_page ?? null) && !empty($medical_packages_page)) {
+    $rawMedicalPage = $medical_packages_page;
+}
+
+if (empty($rawMedicalPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'medical_packages_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawMedicalPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawMedicalPage[$current_lang]) && is_array($rawMedicalPage[$current_lang])) {
+    $medical_data = $rawMedicalPage[$current_lang];
+} elseif (isset($rawMedicalPage['de']) && is_array($rawMedicalPage['de'])) {
+    $medical_data = $rawMedicalPage['de'];
+} elseif (is_array($medical_data ?? null)) {
+    $medical_data = $medical_data;
+} else {
+    $medical_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedMedicalHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawMedicalPage[$rootKey]) && is_string($rawMedicalPage[$rootKey]) && trim($rawMedicalPage[$rootKey]) !== '') {
+        $sharedMedicalHeroImg = trim($rawMedicalPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedMedicalHeroImg === '' && is_string($medical_data['hero_img'] ?? null) && trim($medical_data['hero_img']) !== '') {
+    $sharedMedicalHeroImg = trim($medical_data['hero_img']);
+}
+if ($sharedMedicalHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawMedicalPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedMedicalHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedMedicalHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawMedicalPage[$posKey]) && is_string($rawMedicalPage[$posKey]) && trim($rawMedicalPage[$posKey]) !== '') {
+        $sharedMedicalHeroPos = trim($rawMedicalPage[$posKey]);
+        break;
+    }
+}
+if ($sharedMedicalHeroPos === '' && is_string($medical_data['hero_position'] ?? null) && trim($medical_data['hero_position']) !== '') {
+    $sharedMedicalHeroPos = trim($medical_data['hero_position']);
+}
+if ($sharedMedicalHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawMedicalPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedMedicalHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedMedicalHeroPos === '') {
+    $sharedMedicalHeroPos = 'center center';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -132,8 +235,8 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($medical_data['hero_img'] ?? null, 'assets/img/job/servicesimg3.png');
-    $hero_pos = htmlspecialchars((string)($medical_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedMedicalHeroImg !== '' ? $sharedMedicalHeroImg : null, 'assets/img/job/servicesimg3.png');
+    $hero_pos = htmlspecialchars($sharedMedicalHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="coverLetter-hero custom-hero" 
@@ -225,10 +328,7 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
                 $alt_text  = $is_pdf ? $txt['pdf_alt'] : $txt['word_alt'];
                 $is_last   = ($index === $total_items - 1);
 
-                $raw_file = trim((string)($item['file'] ?? '#'));
-                $file_url = ($raw_file !== '' && $raw_file !== '#')
-                    ? htmlspecialchars('/' . ltrim($raw_file, '/'), ENT_QUOTES, 'UTF-8')
-                    : '#';
+                $file_url  = $sanitizeDownloadHref((string)($item['file'] ?? '#'));
             ?>
               <div class="download-card <?php echo !$is_last ? 'mb-3' : ''; ?>">
                 <div class="download-row">
@@ -240,7 +340,7 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
                     <?php endif; ?>
                   </div>
                   <span class="leader d-lg-block d-md-none d-sm-none" aria-hidden="true">............................................................................................................................................................................................</span>
-                  <a class="download-link" href="<?php echo $file_url; ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
+                  <a class="download-link" href="<?php echo htmlspecialchars($file_url, ENT_QUOTES, 'UTF-8'); ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
                 </div>
               </div>
             <?php endforeach; ?>
@@ -255,7 +355,7 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
 
 <?php
 $medical_modals_file = __DIR__ . '/includes/admin_medical_modals.php';
-if ($is_admin_active && file_exists($medical_modals_file)) { 
+if ($is_admin_active && is_file($medical_modals_file)) { 
     include_once $medical_modals_file; 
 }
 ?>

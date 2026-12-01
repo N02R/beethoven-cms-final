@@ -63,8 +63,110 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeAssetHref = static function (string $rawUrl): string {
+    $clean = trim($rawUrl);
+    if ($clean === '' || $clean === '#') {
+        return '#';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '#';
+    }
+    return get_image_url($clean);
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$visa_data = is_array($visa_data ?? null) ? $visa_data : (is_array($general_page ?? null) ? $general_page : ($data['visa_data'] ?? []));
+$rawGeneralPage = [];
+
+foreach (['general_page', 'page_data', 'visa_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawGeneralPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawGeneralPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawGeneralPage) && is_array($visa_data ?? null) && !empty($visa_data)) {
+    $rawGeneralPage = $visa_data;
+} elseif (empty($rawGeneralPage) && is_array($general_page ?? null) && !empty($general_page)) {
+    $rawGeneralPage = $general_page;
+}
+
+if (empty($rawGeneralPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'general_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawGeneralPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawGeneralPage[$current_lang]) && is_array($rawGeneralPage[$current_lang])) {
+    $visa_data = $rawGeneralPage[$current_lang];
+} elseif (isset($rawGeneralPage['de']) && is_array($rawGeneralPage['de'])) {
+    $visa_data = $rawGeneralPage['de'];
+} elseif (is_array($visa_data ?? null)) {
+    $visa_data = $visa_data;
+} else {
+    $visa_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedGeneralHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawGeneralPage[$rootKey]) && is_string($rawGeneralPage[$rootKey]) && trim($rawGeneralPage[$rootKey]) !== '') {
+        $sharedGeneralHeroImg = trim($rawGeneralPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedGeneralHeroImg === '' && is_string($visa_data['hero_img'] ?? null) && trim($visa_data['hero_img']) !== '') {
+    $sharedGeneralHeroImg = trim($visa_data['hero_img']);
+}
+if ($sharedGeneralHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawGeneralPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedGeneralHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedGeneralHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawGeneralPage[$posKey]) && is_string($rawGeneralPage[$posKey]) && trim($rawGeneralPage[$posKey]) !== '') {
+        $sharedGeneralHeroPos = trim($rawGeneralPage[$posKey]);
+        break;
+    }
+}
+if ($sharedGeneralHeroPos === '' && is_string($visa_data['hero_position'] ?? null) && trim($visa_data['hero_position']) !== '') {
+    $sharedGeneralHeroPos = trim($visa_data['hero_position']);
+}
+if ($sharedGeneralHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawGeneralPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedGeneralHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedGeneralHeroPos === '') {
+    $sharedGeneralHeroPos = 'center center';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -116,8 +218,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($visa_data['hero_img'] ?? null, 'assets/img/education/servicesimg14.png');
-    $hero_pos = htmlspecialchars((string)($visa_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedGeneralHeroImg !== '' ? $sharedGeneralHeroImg : null, 'assets/img/education/servicesimg14.png');
+    $hero_pos = htmlspecialchars($sharedGeneralHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="coverLetter-hero custom-hero" 
@@ -201,10 +303,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
                   $file_type = strtolower((string)($item['type'] ?? 'pdf'));
                   $icon_file = ($file_type === 'word') ? 'Groupword.webp' : 'Grouppdf.webp'; 
                   $icon_url  = get_image_url('assets/img/' . $icon_file);
-                  $rawFile   = trim((string)($item['file'] ?? '#'));
-                  $safeHref  = ($rawFile !== '' && $rawFile !== '#')
-                      ? get_image_url($rawFile)
-                      : '#';
+                  $safeHref  = $sanitizeAssetHref((string)($item['file'] ?? '#'));
           ?>
             <div class="col-lg-12 col-md-12 col-sm-12">
               <div class="download-card mb-3">
@@ -239,7 +338,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $visa_modals_file = __DIR__ . '/includes/admin_general_modals.php';
-if ($is_admin_active && file_exists($visa_modals_file)) { 
+if ($is_admin_active && is_file($visa_modals_file)) { 
     include_once $visa_modals_file; 
 }
 ?>

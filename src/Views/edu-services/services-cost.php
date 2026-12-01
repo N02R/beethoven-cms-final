@@ -63,10 +63,113 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeDownloadHref = static function (string $rawFile): string {
+    $clean = trim($rawFile);
+    if ($clean === '' || $clean === '#') {
+        return '#';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '#';
+    }
+    if (preg_match('/^https?:\/\//i', $clean)) {
+        return $clean;
+    }
+    return '/' . ltrim($clean, '/');
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$pricelist_data = is_array($pricelist_data ?? null)
-    ? $pricelist_data
-    : (is_array($pricelist_page ?? null) ? $pricelist_page : ($data['pricelist_data'] ?? []));
+$rawPriceListPage = [];
+
+foreach (['pricelist_page', 'page_data', 'pricelist_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawPriceListPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawPriceListPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawPriceListPage) && is_array($pricelist_data ?? null) && !empty($pricelist_data)) {
+    $rawPriceListPage = $pricelist_data;
+} elseif (empty($rawPriceListPage) && is_array($pricelist_page ?? null) && !empty($pricelist_page)) {
+    $rawPriceListPage = $pricelist_page;
+}
+
+if (empty($rawPriceListPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'pricelist_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawPriceListPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawPriceListPage[$current_lang]) && is_array($rawPriceListPage[$current_lang])) {
+    $pricelist_data = $rawPriceListPage[$current_lang];
+} elseif (isset($rawPriceListPage['de']) && is_array($rawPriceListPage['de'])) {
+    $pricelist_data = $rawPriceListPage['de'];
+} elseif (is_array($pricelist_data ?? null)) {
+    $pricelist_data = $pricelist_data;
+} else {
+    $pricelist_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedPriceListHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawPriceListPage[$rootKey]) && is_string($rawPriceListPage[$rootKey]) && trim($rawPriceListPage[$rootKey]) !== '') {
+        $sharedPriceListHeroImg = trim($rawPriceListPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedPriceListHeroImg === '' && is_string($pricelist_data['hero_img'] ?? null) && trim($pricelist_data['hero_img']) !== '') {
+    $sharedPriceListHeroImg = trim($pricelist_data['hero_img']);
+}
+if ($sharedPriceListHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawPriceListPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedPriceListHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedPriceListHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawPriceListPage[$posKey]) && is_string($rawPriceListPage[$posKey]) && trim($rawPriceListPage[$posKey]) !== '') {
+        $sharedPriceListHeroPos = trim($rawPriceListPage[$posKey]);
+        break;
+    }
+}
+if ($sharedPriceListHeroPos === '' && is_string($pricelist_data['hero_position'] ?? null) && trim($pricelist_data['hero_position']) !== '') {
+    $sharedPriceListHeroPos = trim($pricelist_data['hero_position']);
+}
+if ($sharedPriceListHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawPriceListPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedPriceListHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedPriceListHeroPos === '') {
+    $sharedPriceListHeroPos = 'center center';
+}
 
 $prefix = '/' . $current_lang;
 $from = $_GET['from'] ?? 'education';
@@ -119,8 +222,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($pricelist_data['hero_img'] ?? null, 'assets/img/education/servicesimg15.png');
-    $hero_pos = htmlspecialchars((string)($pricelist_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedPriceListHeroImg !== '' ? $sharedPriceListHeroImg : null, 'assets/img/education/servicesimg15.png');
+    $hero_pos = htmlspecialchars($sharedPriceListHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="custom-hero" 
@@ -169,10 +272,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
             $icon      = $is_pdf ? 'assets/img/Grouppdf.webp' : 'assets/img/Groupword.webp';
             $alt_text  = $is_pdf ? $txt['pdf_alt'] : $txt['word_alt'];
 
-            $raw_file = trim((string)($item['file'] ?? '#'));
-            $file_url = ($raw_file !== '' && $raw_file !== '#')
-                ? htmlspecialchars('/' . ltrim($raw_file, '/'), ENT_QUOTES, 'UTF-8')
-                : '#';
+            $file_url  = $sanitizeDownloadHref((string)($item['file'] ?? '#'));
             ?>
             <div class="download-card">
               <div class="download-row">
@@ -191,7 +291,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
                 <span class="leader d-lg-block d-md-none d-sm-none" aria-hidden="true">.......................................................................................................................................................................................................................</span>
                 
                 <!-- زر التحميل -->
-                <a class="download-link" href="<?php echo $file_url; ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
+                <a class="download-link" href="<?php echo htmlspecialchars($file_url, ENT_QUOTES, 'UTF-8'); ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
               </div>
             </div>
           </div>
@@ -205,7 +305,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $pricelist_modals_file = __DIR__ . '/includes/admin_pricelist_modals.php';
-if ($is_admin_active && file_exists($pricelist_modals_file)) { 
+if ($is_admin_active && is_file($pricelist_modals_file)) { 
     include_once $pricelist_modals_file; 
 }
 ?>

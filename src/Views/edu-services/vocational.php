@@ -66,10 +66,116 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeDownloadHref = static function (string $rawFile, string $fallbackFile = 'assets/files/vocational_training_list.pdf'): string {
+    $clean = trim($rawFile);
+    if ($clean === '') {
+        $clean = $fallbackFile;
+    }
+    if ($clean === '#') {
+        return '#';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '#';
+    }
+    if (preg_match('/^https?:\/\//i', $clean)) {
+        return $clean;
+    }
+    return '/' . ltrim($clean, '/');
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$vocational_data = is_array($vocational_data ?? null)
-    ? $vocational_data
-    : (is_array($vocational_page ?? null) ? $vocational_page : ($data['vocational_data'] ?? []));
+$rawVocationalPage = [];
+
+foreach (['vocational_page', 'page_data', 'vocational_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawVocationalPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawVocationalPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawVocationalPage) && is_array($vocational_data ?? null) && !empty($vocational_data)) {
+    $rawVocationalPage = $vocational_data;
+} elseif (empty($rawVocationalPage) && is_array($vocational_page ?? null) && !empty($vocational_page)) {
+    $rawVocationalPage = $vocational_page;
+}
+
+if (empty($rawVocationalPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'vocational_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawVocationalPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawVocationalPage[$current_lang]) && is_array($rawVocationalPage[$current_lang])) {
+    $vocational_data = $rawVocationalPage[$current_lang];
+} elseif (isset($rawVocationalPage['de']) && is_array($rawVocationalPage['de'])) {
+    $vocational_data = $rawVocationalPage['de'];
+} elseif (is_array($vocational_data ?? null)) {
+    $vocational_data = $vocational_data;
+} else {
+    $vocational_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedVocationalHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawVocationalPage[$rootKey]) && is_string($rawVocationalPage[$rootKey]) && trim($rawVocationalPage[$rootKey]) !== '') {
+        $sharedVocationalHeroImg = trim($rawVocationalPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedVocationalHeroImg === '' && is_string($vocational_data['hero_img'] ?? null) && trim($vocational_data['hero_img']) !== '') {
+    $sharedVocationalHeroImg = trim($vocational_data['hero_img']);
+}
+if ($sharedVocationalHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawVocationalPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedVocationalHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedVocationalHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawVocationalPage[$posKey]) && is_string($rawVocationalPage[$posKey]) && trim($rawVocationalPage[$posKey]) !== '') {
+        $sharedVocationalHeroPos = trim($rawVocationalPage[$posKey]);
+        break;
+    }
+}
+if ($sharedVocationalHeroPos === '' && is_string($vocational_data['hero_position'] ?? null) && trim($vocational_data['hero_position']) !== '') {
+    $sharedVocationalHeroPos = trim($vocational_data['hero_position']);
+}
+if ($sharedVocationalHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawVocationalPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedVocationalHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedVocationalHeroPos === '') {
+    $sharedVocationalHeroPos = 'center center';
+}
 
 $prefix = '/' . $current_lang;
 $from = $_GET['from'] ?? 'education';
@@ -122,8 +228,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($vocational_data['hero_img'] ?? null, 'assets/img/job/servicesimg2.png');
-    $hero_pos = htmlspecialchars((string)($vocational_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedVocationalHeroImg !== '' ? $sharedVocationalHeroImg : null, 'assets/img/job/servicesimg2.png');
+    $hero_pos = htmlspecialchars($sharedVocationalHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="coverLetter-hero custom-hero" 
@@ -184,14 +290,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
               $alt_text  = $is_pdf ? $txt['pdf_alt'] : $txt['word_alt'];
               $is_last   = ($index === $total_items - 1);
 
-              $raw_file = trim((string)($item['file'] ?? 'assets/files/vocational_training_list.pdf'));
-              if ($raw_file === '' || $raw_file === '#') {
-                  $full_file_url = '#';
-              } elseif (str_starts_with($raw_file, 'http://') || str_starts_with($raw_file, 'https://')) {
-                  $full_file_url = htmlspecialchars($raw_file, ENT_QUOTES, 'UTF-8');
-              } else {
-                  $full_file_url = htmlspecialchars('/' . ltrim($raw_file, '/'), ENT_QUOTES, 'UTF-8');
-              }
+              $full_file_url = $sanitizeDownloadHref((string)($item['file'] ?? 'assets/files/vocational_training_list.pdf'));
           ?>
             <div class="col-lg-12 col-md-12 col-sm-12">
               <div class="download-card <?php echo (!$is_last && $total_items > 1) ? 'mb-3' : ''; ?>">
@@ -204,7 +303,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
                     <?php endif; ?>
                   </div>
                   <span class="leader d-lg-block d-md-none d-sm-none" aria-hidden="true">.......................................................................................................................................................................................................................</span>
-                  <a class="download-link" href="<?php echo $full_file_url; ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
+                  <a class="download-link" href="<?php echo htmlspecialchars($full_file_url, ENT_QUOTES, 'UTF-8'); ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
                 </div>
               </div>
             </div>
@@ -219,7 +318,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $vocational_modals_file = __DIR__ . '/includes/admin_vocational_modals.php';
-if ($is_admin_active && file_exists($vocational_modals_file)) { 
+if ($is_admin_active && is_file($vocational_modals_file)) { 
     include_once $vocational_modals_file; 
 }
 ?>

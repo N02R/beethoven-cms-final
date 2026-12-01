@@ -91,7 +91,98 @@ $i18nDefaults = [
 $txt = $i18nDefaults[$current_lang];
 
 $data = is_array($data ?? null) ? $data : [];
-$stk_data = is_array($stk_data ?? null) ? $stk_data : (is_array($foundation_page ?? null) ? $foundation_page : ($data['stk_data'] ?? []));
+$rawFoundationPage = [];
+
+foreach (['foundation_page', 'page_data', 'stk_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawFoundationPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawFoundationPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawFoundationPage) && is_array($stk_data ?? null) && !empty($stk_data)) {
+    $rawFoundationPage = $stk_data;
+} elseif (empty($rawFoundationPage) && is_array($foundation_page ?? null) && !empty($foundation_page)) {
+    $rawFoundationPage = $foundation_page;
+}
+
+if (empty($rawFoundationPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'foundation_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawFoundationPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawFoundationPage[$current_lang]) && is_array($rawFoundationPage[$current_lang])) {
+    $stk_data = $rawFoundationPage[$current_lang];
+} elseif (isset($rawFoundationPage['de']) && is_array($rawFoundationPage['de'])) {
+    $stk_data = $rawFoundationPage['de'];
+} elseif (is_array($stk_data ?? null)) {
+    $stk_data = $stk_data;
+} else {
+    $stk_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedFoundationHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawFoundationPage[$rootKey]) && is_string($rawFoundationPage[$rootKey]) && trim($rawFoundationPage[$rootKey]) !== '') {
+        $sharedFoundationHeroImg = trim($rawFoundationPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedFoundationHeroImg === '' && is_string($stk_data['hero_img'] ?? null) && trim($stk_data['hero_img']) !== '') {
+    $sharedFoundationHeroImg = trim($stk_data['hero_img']);
+}
+if ($sharedFoundationHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawFoundationPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedFoundationHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedFoundationHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawFoundationPage[$posKey]) && is_string($rawFoundationPage[$posKey]) && trim($rawFoundationPage[$posKey]) !== '') {
+        $sharedFoundationHeroPos = trim($rawFoundationPage[$posKey]);
+        break;
+    }
+}
+if ($sharedFoundationHeroPos === '' && is_string($stk_data['hero_position'] ?? null) && trim($stk_data['hero_position']) !== '') {
+    $sharedFoundationHeroPos = trim($stk_data['hero_position']);
+}
+if ($sharedFoundationHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawFoundationPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedFoundationHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedFoundationHeroPos === '') {
+    $sharedFoundationHeroPos = 'center -20rem';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -143,8 +234,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($stk_data['hero_img'] ?? null, 'assets/img/education/serviceimg11.png');
-    $hero_pos = htmlspecialchars((string)($stk_data['hero_position'] ?? 'center -20rem'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedFoundationHeroImg !== '' ? $sharedFoundationHeroImg : null, 'assets/img/education/serviceimg11.png');
+    $hero_pos = htmlspecialchars($sharedFoundationHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="foundation-hero custom-hero" 
@@ -231,31 +322,27 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         <?php endif; ?>
 
         <h5 class="mb-4 advice-text"><?php echo htmlspecialchars((string)($stk_data['courses_title'] ?? $txt['courses_ttl']), ENT_QUOTES, 'UTF-8'); ?></h5>
-        <ul class="star-list list-unstyled">
-          <div class="row">
-            <?php 
-            $courses_items = $stk_data['courses_items'] ?? [];
-            if (is_array($courses_items) && !empty($courses_items)):
-                foreach ($courses_items as $course): 
-                    if (empty($course)) continue;
-            ?>
-              <div class="col-lg-4 col-md-6 col-sm-12 mb-3">
-                <li>
-                  <p class="mb-0 d-flex align-items-start">
-                    <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
-                    <span><?php echo htmlspecialchars((string)$course, ENT_QUOTES, 'UTF-8'); ?></span>
-                  </p>
-                </li>
-              </div>
-            <?php 
-                endforeach;
-            else:
-            ?>
-              <div class="col-12 text-muted">
-                <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
-              </div>
-            <?php endif; ?>
-          </div>
+        <ul class="star-list list-unstyled row">
+          <?php 
+          $courses_items = $stk_data['courses_items'] ?? [];
+          if (is_array($courses_items) && !empty($courses_items)):
+              foreach ($courses_items as $course): 
+                  if (empty($course)) continue;
+          ?>
+            <li class="col-lg-4 col-md-6 col-sm-12 mb-3">
+              <p class="mb-0 d-flex align-items-start">
+                <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
+                <span><?php echo htmlspecialchars((string)$course, ENT_QUOTES, 'UTF-8'); ?></span>
+              </p>
+            </li>
+          <?php 
+              endforeach;
+          else:
+          ?>
+            <li class="col-12 text-muted">
+              <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
+            </li>
+          <?php endif; ?>
         </ul>
       </div>
     </div>
@@ -301,29 +388,27 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         <?php endif; ?>
 
         <h5 class="note-text mb-4"><?php echo htmlspecialchars((string)($stk_data['notes_title'] ?? $txt['notes_ttl']), ENT_QUOTES, 'UTF-8'); ?></h5>
-        <ul class="star-list list-unstyled">
-          <div class="d-flex flex-column gap-2">
-            <?php 
-            $notes_items = $stk_data['notes_items'] ?? [];
-            if (is_array($notes_items) && !empty($notes_items)):
-                foreach ($notes_items as $note): 
-                    if (empty($note)) continue;
-            ?>
-              <li>
-                <p class="mb-0 d-flex align-items-start">
-                  <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
-                  <span><?php echo htmlspecialchars((string)$note, ENT_QUOTES, 'UTF-8'); ?></span>
-                </p>
-              </li>
-            <?php 
-                endforeach;
-            else:
-            ?>
-              <li class="text-muted">
-                <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
-              </li>
-            <?php endif; ?>
-          </div>
+        <ul class="star-list list-unstyled d-flex flex-column gap-2">
+          <?php 
+          $notes_items = $stk_data['notes_items'] ?? [];
+          if (is_array($notes_items) && !empty($notes_items)):
+              foreach ($notes_items as $note): 
+                  if (empty($note)) continue;
+          ?>
+            <li>
+              <p class="mb-0 d-flex align-items-start">
+                <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
+                <span><?php echo htmlspecialchars((string)$note, ENT_QUOTES, 'UTF-8'); ?></span>
+              </p>
+            </li>
+          <?php 
+              endforeach;
+          else:
+          ?>
+            <li class="text-muted">
+              <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
+            </li>
+          <?php endif; ?>
         </ul>
       </div>
     </div>
@@ -383,7 +468,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $foundation_modals_file = __DIR__ . '/includes/admin_studienkolleg_modals.php';
-if ($is_admin_active && file_exists($foundation_modals_file)) { 
+if ($is_admin_active && is_file($foundation_modals_file)) { 
     include_once $foundation_modals_file; 
 }
 ?>

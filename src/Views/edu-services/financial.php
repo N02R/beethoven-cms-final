@@ -69,8 +69,113 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeExternalHref = static function (string $rawUrl): string {
+    $clean = trim($rawUrl);
+    if ($clean === '' || $clean === '#') {
+        return '';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '';
+    }
+    if (!preg_match('/^(https?:\/\/|\/)/i', $clean)) {
+        return '';
+    }
+    return $clean;
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$financial_data = is_array($financial_data ?? null) ? $financial_data : (is_array($financial_page ?? null) ? $financial_page : ($data['financial_data'] ?? []));
+$rawFinancialPage = [];
+
+foreach (['financial_page', 'page_data', 'financial_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawFinancialPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawFinancialPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawFinancialPage) && is_array($financial_data ?? null) && !empty($financial_data)) {
+    $rawFinancialPage = $financial_data;
+} elseif (empty($rawFinancialPage) && is_array($financial_page ?? null) && !empty($financial_page)) {
+    $rawFinancialPage = $financial_page;
+}
+
+if (empty($rawFinancialPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'financial_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawFinancialPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawFinancialPage[$current_lang]) && is_array($rawFinancialPage[$current_lang])) {
+    $financial_data = $rawFinancialPage[$current_lang];
+} elseif (isset($rawFinancialPage['de']) && is_array($rawFinancialPage['de'])) {
+    $financial_data = $rawFinancialPage['de'];
+} elseif (is_array($financial_data ?? null)) {
+    $financial_data = $financial_data;
+} else {
+    $financial_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedFinancialHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawFinancialPage[$rootKey]) && is_string($rawFinancialPage[$rootKey]) && trim($rawFinancialPage[$rootKey]) !== '') {
+        $sharedFinancialHeroImg = trim($rawFinancialPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedFinancialHeroImg === '' && is_string($financial_data['hero_img'] ?? null) && trim($financial_data['hero_img']) !== '') {
+    $sharedFinancialHeroImg = trim($financial_data['hero_img']);
+}
+if ($sharedFinancialHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawFinancialPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedFinancialHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedFinancialHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawFinancialPage[$posKey]) && is_string($rawFinancialPage[$posKey]) && trim($rawFinancialPage[$posKey]) !== '') {
+        $sharedFinancialHeroPos = trim($rawFinancialPage[$posKey]);
+        break;
+    }
+}
+if ($sharedFinancialHeroPos === '' && is_string($financial_data['hero_position'] ?? null) && trim($financial_data['hero_position']) !== '') {
+    $sharedFinancialHeroPos = trim($financial_data['hero_position']);
+}
+if ($sharedFinancialHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawFinancialPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedFinancialHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedFinancialHeroPos === '') {
+    $sharedFinancialHeroPos = 'center center';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -122,8 +227,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($financial_data['hero_img'] ?? null, 'assets/img/education/servicesimg7.png');
-    $hero_pos = htmlspecialchars((string)($financial_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedFinancialHeroImg !== '' ? $sharedFinancialHeroImg : null, 'assets/img/education/servicesimg7.png');
+    $hero_pos = htmlspecialchars($sharedFinancialHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="financial-hero custom-hero"
@@ -193,29 +298,27 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
         <?php endif; ?>
 
         <h5 class="advice-text mb-4"><?php echo htmlspecialchars((string)($financial_data['account_title'] ?? $txt['account_ttl']), ENT_QUOTES, 'UTF-8'); ?></h5>
-        <ul class="star-list list-unstyled">
-          <div class="d-flex flex-column gap-3">
-            <?php 
-            $account_points = $financial_data['account_points'] ?? [];
-            if (is_array($account_points) && !empty($account_points)):
-                foreach ($account_points as $point): 
-                    if (empty($point)) continue;
-            ?>
-              <li>
-                <p class="mb-0 d-flex align-items-start">
-                  <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
-                  <span><?php echo htmlspecialchars((string)$point, ENT_QUOTES, 'UTF-8'); ?></span>
-                </p>
-              </li>
-            <?php 
-                endforeach;
-            else:
-            ?>
-              <li class="text-muted">
-                <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
-              </li>
-            <?php endif; ?>
-          </div>
+        <ul class="star-list list-unstyled d-flex flex-column gap-3">
+          <?php 
+          $account_points = $financial_data['account_points'] ?? [];
+          if (is_array($account_points) && !empty($account_points)):
+              foreach ($account_points as $point): 
+                  if (empty($point)) continue;
+          ?>
+            <li>
+              <p class="mb-0 d-flex align-items-start">
+                <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
+                <span><?php echo htmlspecialchars((string)$point, ENT_QUOTES, 'UTF-8'); ?></span>
+              </p>
+            </li>
+          <?php 
+              endforeach;
+          else:
+          ?>
+            <li class="text-muted">
+              <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
+            </li>
+          <?php endif; ?>
         </ul>
       </div>
     </div>
@@ -238,13 +341,13 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
                   $is_active_link = !empty($link['active']);
                   $base_class = $is_active_link ? 'link active' : 'link';
                   $link_class = ($index === 0) ? $base_class : $base_class . ' mt-4';
-                  $link_url   = trim((string)($link['url'] ?? ''));
+                  $safeLinkUrl = $sanitizeExternalHref((string)($link['url'] ?? ''));
                   $link_text  = (string)($link['text'] ?? '');
           ?>
             <div class="<?php echo $link_class; ?>">
               <p class="text-center mb-0">
-                <?php if ($link_url !== '' && $link_url !== '#'): ?>
-                  <a href="<?php echo htmlspecialchars($link_url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener" class="text-decoration-none text-inherit" style="color: inherit;">
+                <?php if ($safeLinkUrl !== ''): ?>
+                  <a href="<?php echo htmlspecialchars($safeLinkUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" class="text-decoration-none" style="color: inherit;">
                     <?php echo htmlspecialchars($link_text, ENT_QUOTES, 'UTF-8'); ?>
                   </a>
                 <?php else: ?>
@@ -266,7 +369,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $financial_modals_file = __DIR__ . '/includes/admin_financial_modals.php';
-if ($is_admin_active && file_exists($financial_modals_file)) { 
+if ($is_admin_active && is_file($financial_modals_file)) { 
     include_once $financial_modals_file; 
 }
 ?>

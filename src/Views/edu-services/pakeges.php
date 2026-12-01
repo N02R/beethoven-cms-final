@@ -72,10 +72,113 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeDownloadHref = static function (string $rawFile): string {
+    $clean = trim($rawFile);
+    if ($clean === '' || $clean === '#') {
+        return '#';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '#';
+    }
+    if (preg_match('/^https?:\/\//i', $clean)) {
+        return $clean;
+    }
+    return '/' . ltrim($clean, '/');
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$offers_data = is_array($offers_data ?? null)
-    ? $offers_data
-    : (is_array($offers_page ?? null) ? $offers_page : ($data['offers_data'] ?? []));
+$rawOffersPage = [];
+
+foreach (['offers_page', 'page_data', 'offers_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawOffersPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawOffersPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawOffersPage) && is_array($offers_data ?? null) && !empty($offers_data)) {
+    $rawOffersPage = $offers_data;
+} elseif (empty($rawOffersPage) && is_array($offers_page ?? null) && !empty($offers_page)) {
+    $rawOffersPage = $offers_page;
+}
+
+if (empty($rawOffersPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'offers_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawOffersPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawOffersPage[$current_lang]) && is_array($rawOffersPage[$current_lang])) {
+    $offers_data = $rawOffersPage[$current_lang];
+} elseif (isset($rawOffersPage['de']) && is_array($rawOffersPage['de'])) {
+    $offers_data = $rawOffersPage['de'];
+} elseif (is_array($offers_data ?? null)) {
+    $offers_data = $offers_data;
+} else {
+    $offers_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedOffersHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawOffersPage[$rootKey]) && is_string($rawOffersPage[$rootKey]) && trim($rawOffersPage[$rootKey]) !== '') {
+        $sharedOffersHeroImg = trim($rawOffersPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedOffersHeroImg === '' && is_string($offers_data['hero_img'] ?? null) && trim($offers_data['hero_img']) !== '') {
+    $sharedOffersHeroImg = trim($offers_data['hero_img']);
+}
+if ($sharedOffersHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawOffersPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedOffersHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedOffersHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawOffersPage[$posKey]) && is_string($rawOffersPage[$posKey]) && trim($rawOffersPage[$posKey]) !== '') {
+        $sharedOffersHeroPos = trim($rawOffersPage[$posKey]);
+        break;
+    }
+}
+if ($sharedOffersHeroPos === '' && is_string($offers_data['hero_position'] ?? null) && trim($offers_data['hero_position']) !== '') {
+    $sharedOffersHeroPos = trim($offers_data['hero_position']);
+}
+if ($sharedOffersHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawOffersPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedOffersHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedOffersHeroPos === '') {
+    $sharedOffersHeroPos = 'center center';
+}
 
 $prefix = '/' . $current_lang;
 $from = $_GET['from'] ?? 'education';
@@ -136,8 +239,8 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($offers_data['hero_img'] ?? null, 'assets/img/education/servicesimg10.png');
-    $hero_pos = htmlspecialchars((string)($offers_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedOffersHeroImg !== '' ? $sharedOffersHeroImg : null, 'assets/img/education/servicesimg10.png');
+    $hero_pos = htmlspecialchars($sharedOffersHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="pakeges-hero custom-hero" 
@@ -228,10 +331,7 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
                       $alt_text = $txt['pdf_alt'];
                   }
 
-                  $raw_file = trim((string)($card['file'] ?? '#'));
-                  $file_url = ($raw_file !== '' && $raw_file !== '#')
-                      ? htmlspecialchars('/' . ltrim($raw_file, '/'), ENT_QUOTES, 'UTF-8')
-                      : '#';
+                  $file_url = $sanitizeDownloadHref((string)($card['file'] ?? '#'));
           ?>
             <div class="col-lg-4 col-md-6 col-sm-12">
               <div class="<?php echo htmlspecialchars($card_class, ENT_QUOTES, 'UTF-8'); ?>">
@@ -239,7 +339,7 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
                 <div class="card-body d-flex align-items-center gap-3">
                   <img src="<?php echo htmlspecialchars(get_image_url($icon_img), ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($alt_text, ENT_QUOTES, 'UTF-8'); ?>" />
                   <div class="card-body-info">
-                    <a href="<?php echo $file_url; ?>" class="<?php echo htmlspecialchars($link_class, ENT_QUOTES, 'UTF-8'); ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
+                    <a href="<?php echo htmlspecialchars($file_url, ENT_QUOTES, 'UTF-8'); ?>" class="<?php echo htmlspecialchars($link_class, ENT_QUOTES, 'UTF-8'); ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
                     <?php if (!empty($card['sub'])): ?>
                       <p class="<?php echo htmlspecialchars($p_class, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars((string)$card['sub'], ENT_QUOTES, 'UTF-8'); ?></p>
                     <?php endif; ?>
@@ -261,7 +361,7 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
 
 <?php
 $offers_modals_file = __DIR__ . '/includes/admin_offers_modals.php';
-if ($is_admin_active && file_exists($offers_modals_file)) { 
+if ($is_admin_active && is_file($offers_modals_file)) { 
     include_once $offers_modals_file; 
 }
 ?>

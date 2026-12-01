@@ -64,7 +64,98 @@ $i18nDefaults = [
 $txt = $i18nDefaults[$current_lang];
 
 $data = is_array($data ?? null) ? $data : [];
-$living_data = is_array($living_data ?? null) ? $living_data : (is_array($living_page ?? null) ? $living_page : ($data['living_data'] ?? []));
+$rawLivingPage = [];
+
+foreach (['living_page', 'page_data', 'living_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawLivingPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawLivingPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawLivingPage) && is_array($living_data ?? null) && !empty($living_data)) {
+    $rawLivingPage = $living_data;
+} elseif (empty($rawLivingPage) && is_array($living_page ?? null) && !empty($living_page)) {
+    $rawLivingPage = $living_page;
+}
+
+if (empty($rawLivingPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'living_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawLivingPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawLivingPage[$current_lang]) && is_array($rawLivingPage[$current_lang])) {
+    $living_data = $rawLivingPage[$current_lang];
+} elseif (isset($rawLivingPage['de']) && is_array($rawLivingPage['de'])) {
+    $living_data = $rawLivingPage['de'];
+} elseif (is_array($living_data ?? null)) {
+    $living_data = $living_data;
+} else {
+    $living_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedLivingHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawLivingPage[$rootKey]) && is_string($rawLivingPage[$rootKey]) && trim($rawLivingPage[$rootKey]) !== '') {
+        $sharedLivingHeroImg = trim($rawLivingPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedLivingHeroImg === '' && is_string($living_data['hero_img'] ?? null) && trim($living_data['hero_img']) !== '') {
+    $sharedLivingHeroImg = trim($living_data['hero_img']);
+}
+if ($sharedLivingHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawLivingPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedLivingHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedLivingHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawLivingPage[$posKey]) && is_string($rawLivingPage[$posKey]) && trim($rawLivingPage[$posKey]) !== '') {
+        $sharedLivingHeroPos = trim($rawLivingPage[$posKey]);
+        break;
+    }
+}
+if ($sharedLivingHeroPos === '' && is_string($living_data['hero_position'] ?? null) && trim($living_data['hero_position']) !== '') {
+    $sharedLivingHeroPos = trim($living_data['hero_position']);
+}
+if ($sharedLivingHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawLivingPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedLivingHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedLivingHeroPos === '') {
+    $sharedLivingHeroPos = 'center center';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -116,8 +207,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($living_data['hero_img'] ?? null, 'assets/img/education/servicesimg8.png');
-    $hero_pos = htmlspecialchars((string)($living_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedLivingHeroImg !== '' ? $sharedLivingHeroImg : null, 'assets/img/education/servicesimg8.png');
+    $hero_pos = htmlspecialchars($sharedLivingHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="living-hero custom-hero" 
@@ -218,7 +309,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $living_modals_file = __DIR__ . '/includes/admin_living_modals.php';
-if ($is_admin_active && file_exists($living_modals_file)) { 
+if ($is_admin_active && is_file($living_modals_file)) { 
     include_once $living_modals_file; 
 }
 ?>

@@ -69,10 +69,113 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeDownloadHref = static function (string $rawFile): string {
+    $clean = trim($rawFile);
+    if ($clean === '' || $clean === '#') {
+        return '#';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '#';
+    }
+    if (preg_match('/^https?:\/\//i', $clean)) {
+        return $clean;
+    }
+    return '/' . ltrim($clean, '/');
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$job_agreements_data = is_array($job_agreements_data ?? null)
-    ? $job_agreements_data
-    : (is_array($job_agreements_page ?? null) ? $job_agreements_page : ($data['job_agreements_data'] ?? []));
+$rawJobAgreementsPage = [];
+
+foreach (['job_agreements_page', 'page_data', 'job_agreements_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawJobAgreementsPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawJobAgreementsPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawJobAgreementsPage) && is_array($job_agreements_data ?? null) && !empty($job_agreements_data)) {
+    $rawJobAgreementsPage = $job_agreements_data;
+} elseif (empty($rawJobAgreementsPage) && is_array($job_agreements_page ?? null) && !empty($job_agreements_page)) {
+    $rawJobAgreementsPage = $job_agreements_page;
+}
+
+if (empty($rawJobAgreementsPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'job_agreements_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawJobAgreementsPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawJobAgreementsPage[$current_lang]) && is_array($rawJobAgreementsPage[$current_lang])) {
+    $job_agreements_data = $rawJobAgreementsPage[$current_lang];
+} elseif (isset($rawJobAgreementsPage['de']) && is_array($rawJobAgreementsPage['de'])) {
+    $job_agreements_data = $rawJobAgreementsPage['de'];
+} elseif (is_array($job_agreements_data ?? null)) {
+    $job_agreements_data = $job_agreements_data;
+} else {
+    $job_agreements_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedJobAgrHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawJobAgreementsPage[$rootKey]) && is_string($rawJobAgreementsPage[$rootKey]) && trim($rawJobAgreementsPage[$rootKey]) !== '') {
+        $sharedJobAgrHeroImg = trim($rawJobAgreementsPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedJobAgrHeroImg === '' && is_string($job_agreements_data['hero_img'] ?? null) && trim($job_agreements_data['hero_img']) !== '') {
+    $sharedJobAgrHeroImg = trim($job_agreements_data['hero_img']);
+}
+if ($sharedJobAgrHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawJobAgreementsPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedJobAgrHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedJobAgrHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawJobAgreementsPage[$posKey]) && is_string($rawJobAgreementsPage[$posKey]) && trim($rawJobAgreementsPage[$posKey]) !== '') {
+        $sharedJobAgrHeroPos = trim($rawJobAgreementsPage[$posKey]);
+        break;
+    }
+}
+if ($sharedJobAgrHeroPos === '' && is_string($job_agreements_data['hero_position'] ?? null) && trim($job_agreements_data['hero_position']) !== '') {
+    $sharedJobAgrHeroPos = trim($job_agreements_data['hero_position']);
+}
+if ($sharedJobAgrHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawJobAgreementsPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedJobAgrHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedJobAgrHeroPos === '') {
+    $sharedJobAgrHeroPos = 'center center';
+}
 
 $from = $_GET['from'] ?? 'education';
 if ($from === 'job') {
@@ -132,8 +235,8 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($job_agreements_data['hero_img'] ?? null, 'assets/img/job/servicesimg4.png');
-    $hero_pos = htmlspecialchars((string)($job_agreements_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedJobAgrHeroImg !== '' ? $sharedJobAgrHeroImg : null, 'assets/img/job/servicesimg4.png');
+    $hero_pos = htmlspecialchars($sharedJobAgrHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="coverLetter-hero custom-hero" 
@@ -224,10 +327,7 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
                 $alt_text = $is_pdf ? $txt['pdf_alt'] : $txt['word_alt'];
                 $is_last  = ($index === $total_items - 1);
 
-                $raw_file = trim((string)($item['file'] ?? '#'));
-                $file_url = ($raw_file !== '' && $raw_file !== '#')
-                    ? htmlspecialchars('/' . ltrim($raw_file, '/'), ENT_QUOTES, 'UTF-8')
-                    : '#';
+                $file_url = $sanitizeDownloadHref((string)($item['file'] ?? '#'));
             ?>
               <div class="download-card <?php echo !$is_last ? 'mb-3' : ''; ?>">
                 <div class="download-row">
@@ -246,7 +346,7 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
                   <span class="leader d-lg-block d-md-none d-sm-none" aria-hidden="true">......................................................................................................................................................................................</span>
                   
                   <!-- زر التحميل -->
-                  <a class="download-link" href="<?php echo $file_url; ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
+                  <a class="download-link" href="<?php echo htmlspecialchars($file_url, ENT_QUOTES, 'UTF-8'); ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
                 </div>
               </div>
             <?php endforeach; ?>
@@ -260,7 +360,7 @@ $formatNoteWithContact = static function (string $rawNote) use ($contact_url, $t
 
 <?php
 $job_agreements_modals_file = __DIR__ . '/includes/admin_job_agreements_modals.php';
-if ($is_admin_active && file_exists($job_agreements_modals_file)) { 
+if ($is_admin_active && is_file($job_agreements_modals_file)) { 
     include_once $job_agreements_modals_file; 
 }
 ?>

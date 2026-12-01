@@ -66,10 +66,113 @@ $i18nDefaults = [
 ];
 $txt = $i18nDefaults[$current_lang];
 
+$sanitizeDownloadHref = static function (string $rawFile): string {
+    $clean = trim($rawFile);
+    if ($clean === '' || $clean === '#') {
+        return '#';
+    }
+    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
+        return '#';
+    }
+    if (preg_match('/^https?:\/\//i', $clean)) {
+        return $clean;
+    }
+    return '/' . ltrim($clean, '/');
+};
+
 $data = is_array($data ?? null) ? $data : [];
-$motivation_data = is_array($motivation_data ?? null)
-    ? $motivation_data
-    : (is_array($motivation_page ?? null) ? $motivation_page : ($data['motivation_data'] ?? []));
+$rawMotivationPage = [];
+
+foreach (['motivation_page', 'page_data', 'motivation_data'] as $candidateKey) {
+    if (isset($data[$candidateKey])) {
+        if (is_array($data[$candidateKey])) {
+            $rawMotivationPage = $data[$candidateKey];
+            break;
+        }
+        if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
+            $decoded = json_decode($data[$candidateKey], true);
+            if (is_array($decoded)) {
+                $rawMotivationPage = $decoded;
+                break;
+            }
+        }
+    }
+}
+
+if (empty($rawMotivationPage) && is_array($motivation_data ?? null) && !empty($motivation_data)) {
+    $rawMotivationPage = $motivation_data;
+} elseif (empty($rawMotivationPage) && is_array($motivation_page ?? null) && !empty($motivation_page)) {
+    $rawMotivationPage = $motivation_page;
+}
+
+if (empty($rawMotivationPage)) {
+    try {
+        $pdo = \App\Config\Database::getConnection();
+        $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
+        $stmt->execute(['k' => 'motivation_page']);
+        $dbRaw = $stmt->fetchColumn();
+        if (is_string($dbRaw) && $dbRaw !== '') {
+            $decoded = json_decode($dbRaw, true);
+            if (is_array($decoded)) {
+                $rawMotivationPage = $decoded;
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+if (isset($rawMotivationPage[$current_lang]) && is_array($rawMotivationPage[$current_lang])) {
+    $motivation_data = $rawMotivationPage[$current_lang];
+} elseif (isset($rawMotivationPage['de']) && is_array($rawMotivationPage['de'])) {
+    $motivation_data = $rawMotivationPage['de'];
+} elseif (is_array($motivation_data ?? null)) {
+    $motivation_data = $motivation_data;
+} else {
+    $motivation_data = [];
+}
+
+// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
+$sharedMotivationHeroImg = '';
+foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
+    if (isset($rawMotivationPage[$rootKey]) && is_string($rawMotivationPage[$rootKey]) && trim($rawMotivationPage[$rootKey]) !== '') {
+        $sharedMotivationHeroImg = trim($rawMotivationPage[$rootKey]);
+        break;
+    }
+}
+if ($sharedMotivationHeroImg === '' && is_string($motivation_data['hero_img'] ?? null) && trim($motivation_data['hero_img']) !== '') {
+    $sharedMotivationHeroImg = trim($motivation_data['hero_img']);
+}
+if ($sharedMotivationHeroImg === '') {
+    foreach ($supported_langs as $langCode) {
+        $langHero = $rawMotivationPage[$langCode]['hero_img'] ?? '';
+        if (is_string($langHero) && trim($langHero) !== '') {
+            $sharedMotivationHeroImg = trim($langHero);
+            break;
+        }
+    }
+}
+
+$sharedMotivationHeroPos = '';
+foreach (['shared_hero_position', 'hero_position'] as $posKey) {
+    if (isset($rawMotivationPage[$posKey]) && is_string($rawMotivationPage[$posKey]) && trim($rawMotivationPage[$posKey]) !== '') {
+        $sharedMotivationHeroPos = trim($rawMotivationPage[$posKey]);
+        break;
+    }
+}
+if ($sharedMotivationHeroPos === '' && is_string($motivation_data['hero_position'] ?? null) && trim($motivation_data['hero_position']) !== '') {
+    $sharedMotivationHeroPos = trim($motivation_data['hero_position']);
+}
+if ($sharedMotivationHeroPos === '') {
+    foreach ($supported_langs as $langCode) {
+        $langPos = $rawMotivationPage[$langCode]['hero_position'] ?? '';
+        if (is_string($langPos) && trim($langPos) !== '') {
+            $sharedMotivationHeroPos = trim($langPos);
+            break;
+        }
+    }
+}
+if ($sharedMotivationHeroPos === '') {
+    $sharedMotivationHeroPos = 'center center';
+}
 
 $prefix = '/' . $current_lang;
 $from = $_GET['from'] ?? 'education';
@@ -122,8 +225,8 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($motivation_data['hero_img'] ?? null, 'assets/img/education/servicesimg3.png');
-    $hero_pos = htmlspecialchars((string)($motivation_data['hero_position'] ?? 'center center'), ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedMotivationHeroImg !== '' ? $sharedMotivationHeroImg : null, 'assets/img/education/servicesimg3.png');
+    $hero_pos = htmlspecialchars($sharedMotivationHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
       <div class="motivition-hero custom-hero" 
@@ -198,10 +301,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
                 $is_pdf   = ($dlType === 'pdf');
                 $icon_img = $is_pdf ? 'assets/img/Grouppdf.webp' : 'assets/img/Groupword.webp';
                 $alt_text = $is_pdf ? $txt['pdf_alt'] : $txt['word_alt'];
-                $rawFile  = trim((string)($dl['file'] ?? '#'));
-                $fileUrl  = ($rawFile !== '' && $rawFile !== '#')
-                    ? htmlspecialchars('/' . ltrim($rawFile, '/'), ENT_QUOTES, 'UTF-8')
-                    : '#';
+                $fileUrl  = $sanitizeDownloadHref((string)($dl['file'] ?? '#'));
         ?>
           <div class="col-lg-12 col-md-12 col-sm-12">
             <div class="download-card">
@@ -221,7 +321,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
                 <span class="leader d-lg-block d-md-none d-sm-none" aria-hidden="true">................................................................................................................................................................................................................................</span>
                 
                 <!-- زر التحميل -->
-                <a class="download-link" href="<?php echo $fileUrl; ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
+                <a class="download-link" href="<?php echo htmlspecialchars($fileUrl, ENT_QUOTES, 'UTF-8'); ?>" download><?php echo htmlspecialchars($txt['download_lbl'], ENT_QUOTES, 'UTF-8'); ?></a>
               </div>
             </div>
           </div>
@@ -238,7 +338,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
 <?php
 $motivation_modals_file = __DIR__ . '/includes/admin_motivation_modals.php';
-if ($is_admin_active && file_exists($motivation_modals_file)) { 
+if ($is_admin_active && is_file($motivation_modals_file)) { 
     include_once $motivation_modals_file; 
 }
 ?>

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Beethoven CMS - Financial Guarantees & Blocked Bank Account Page View (Gold Standard MVC, Multilingual & Security Hardened)
+ * Beethoven CMS - Guide Article 1 Page View (Gold Standard MVC, Multilingual & Security Hardened)
  */
 
 if (!defined('ALLOWED_ACCESS')) {
@@ -19,219 +19,198 @@ $current_dir = $current_dir ?? (($current_lang === 'ar') ? 'rtl' : 'ltr');
 
 $i18nDefaults = [
     'de' => [
-        'home'            => 'Startseite',
-        'higher_edu'      => 'Höhere Bildung',
-        'voc_training'    => 'Berufsausbildung',
-        'default_bc'      => 'Finanzierungsnachweis & Sperrkonto',
-        'importance_ttl'  => 'Bedeutung des Finanzierungsnachweises',
-        'options_ttl'     => 'Möglichkeiten des Finanzierungsnachweises für das Studium in Deutschland',
-        'account_ttl'     => 'Das Sperrkonto',
-        'edit_bc'         => 'Breadcrumb bearbeiten',
-        'edit_hero'       => 'Hero-Bild bearbeiten',
-        'edit_main'       => 'Haupttitel, Beschreibung & Bedeutung bearbeiten',
-        'edit_options'    => 'Finanzierungsoptionen bearbeiten',
-        'edit_account'    => 'Sperrkonto-Punkte bearbeiten',
-        'edit_links'      => 'Externe Links & Anbieter bearbeiten',
-        'no_items'        => 'Derzeit sind keine Einträge hinterlegt.',
+        'default_title'     => 'Deutschland gehört für viele internationale Studierende zu den beliebtesten Studienzielen',
+        'default_notes_ttl' => 'Sehr wichtige Hinweise',
+        'default_why_ttl'   => 'Warum in Deutschland studieren?',
+        'default_why_desc'  => 'Es ist ein ideales Umfeld für ehrgeizige Studierende aus aller Welt, um eine starke akademische und berufliche Zukunft aufzubauen',
+        'default_tl_ttl'    => 'Ihr Weg nach Deutschland Schritt für Schritt mit BCS',
+        'default_tl_desc'   => 'Wir begleiten Sie von der ersten Beratung bis zur Ankunft in Deutschland – so läuft der Prozess mit uns ab.',
+        'no_items'          => 'Derzeit sind keine Einträge hinterlegt.',
+        'no_steps'          => 'Derzeit sind keine Schritte hinterlegt.',
+        'edit_hero'         => 'Hero-Bild bearbeiten',
+        'edit_main'         => 'Haupttitel & Beschreibung bearbeiten',
+        'edit_notes'        => 'Wichtige Hinweise bearbeiten',
+        'edit_why'          => 'Warum in Deutschland studieren bearbeiten',
+        'edit_timeline'     => 'Timeline bearbeiten',
     ],
     'en' => [
-        'home'            => 'Home',
-        'higher_edu'      => 'Higher Education',
-        'voc_training'    => 'Vocational Training',
-        'default_bc'      => 'Financial Guarantees & Blocked Bank Account',
-        'importance_ttl'  => 'Importance of Proof of Financial Means',
-        'options_ttl'     => 'Financial Guarantee Options for Studying in Germany',
-        'account_ttl'     => 'Blocked Bank Account',
-        'edit_bc'         => 'Edit Breadcrumb',
-        'edit_hero'       => 'Edit Hero Image',
-        'edit_main'       => 'Edit Main Title, Description & Importance',
-        'edit_options'    => 'Edit Financial Guarantee Options',
-        'edit_account'    => 'Edit Blocked Account Points',
-        'edit_links'      => 'Edit External Links & Providers',
-        'no_items'        => 'No items are currently available.',
+        'default_title'     => 'Germany is among the top study destinations for many international students',
+        'default_notes_ttl' => 'Very Important Notes',
+        'default_why_ttl'   => 'Why Study in Germany?',
+        'default_why_desc'  => 'It provides an ideal environment for ambitious students worldwide to build a strong academic and career future',
+        'default_tl_ttl'    => 'Your Step-by-Step Journey to Germany with BCS',
+        'default_tl_desc'   => 'We guide you from initial consultation to settling in Germany — here is how the process works with us.',
+        'no_items'          => 'No items are currently available.',
+        'no_steps'          => 'No steps are currently available.',
+        'edit_hero'         => 'Edit Hero Image',
+        'edit_main'         => 'Edit Main Title & Description',
+        'edit_notes'        => 'Edit Important Notes',
+        'edit_why'          => 'Edit Why Study Section',
+        'edit_timeline'     => 'Edit Timeline',
     ],
     'ar' => [
-        'home'            => 'الرئيسية',
-        'higher_edu'      => 'التعليم العالي',
-        'voc_training'    => 'التدريب المهني',
-        'default_bc'      => 'الضمانات المالية والحساب البنكي المغلق',
-        'importance_ttl'  => 'أهمية إثبات الضمان المالي',
-        'options_ttl'     => 'خيارات الضمان المالي للدراسة في ألمانيا',
-        'account_ttl'     => 'الحساب البنكي المغلق',
-        'edit_bc'         => 'تعديل مسار التنقل',
-        'edit_hero'       => 'تعديل صورة الهيرو',
-        'edit_main'       => 'تعديل العنوان والوصف الرئيسي والأهمية',
-        'edit_options'    => 'تعديل خيارات الضمان المالي',
-        'edit_account'    => 'تعديل نقاط الحساب المغلق',
-        'edit_links'      => 'تعديل الروابط والشركات',
-        'no_items'        => 'لا توجد عناصر مضافة حالياً.',
+        'default_title'     => 'تعتبر ألمانيا من أفضل الوجهات المفضلة للدراسة لكثير من الطلبة الأجانب',
+        'default_notes_ttl' => 'ملاحظات هامة جداً',
+        'default_why_ttl'   => 'لماذا الدراسة في ألمانيا؟',
+        'default_why_desc'  => 'إنها بيئة مثالية للطلاب الطموحين من جميع أنحاء العالم لبناء مستقبل أكاديمي ومهني قوي',
+        'default_tl_ttl'    => 'رحلتك إلى ألمانيا خطوة بخطوة مع BCS',
+        'default_tl_desc'   => 'نرشدك من أول استشارة حتى استقرارك في ألمانيا — إليك كيف تتم العملية معنا.',
+        'no_items'          => 'لا توجد عناصر مضافة حالياً.',
+        'no_steps'          => 'لا توجد خطوات مضافة حالياً.',
+        'edit_hero'         => 'تعديل صورة الهيرو',
+        'edit_main'         => 'تعديل العنوان والوصف الرئيسي',
+        'edit_notes'        => 'تعديل الملاحظات الهامة',
+        'edit_why'          => 'تعديل قسم لماذا الدراسة في ألمانيا',
+        'edit_timeline'     => 'تعديل الخط الزمني',
     ],
 ];
 $txt = $i18nDefaults[$current_lang];
 
-$sanitizeExternalHref = static function (string $rawUrl): string {
+$sanitizeHref = static function (string $rawUrl): string {
     $clean = trim($rawUrl);
     if ($clean === '' || $clean === '#') {
-        return '';
+        return '#';
     }
     if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
-        return '';
+        return '#';
     }
-    if (!preg_match('/^(https?:\/\/|\/)/i', $clean)) {
-        return '';
+    if (!preg_match('/^(https?:\/\/|\/|#)/i', $clean)) {
+        return '#';
     }
     return $clean;
 };
 
-$data = is_array($data ?? null) ? $data : [];
-$rawFinancialPage = [];
+$sanitizeSubHtml = static function (string $html): string {
+    $cleaned = preg_replace('/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? $html;
+    $cleaned = preg_replace_callback(
+        '/href\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i',
+        static function (array $m): string {
+            $href = trim((string)($m[1] !== '' ? $m[1] : ($m[2] ?? '')));
+            if ($href === '' || preg_match('/^(javascript|data|vbscript|file):/i', $href)) {
+                return 'href="#"';
+            }
+            return 'href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '"';
+        },
+        $cleaned
+    ) ?? $cleaned;
+    return strip_tags($cleaned, '<a><span><strong><em><br>');
+};
 
-foreach (['financial_page', 'page_data', 'financial_data'] as $candidateKey) {
+$data = is_array($data ?? null) ? $data : [];
+$rawGuidePage = [];
+
+foreach (['guide_blog1_page', 'guide_blog1', 'page_data', 'guide_data'] as $candidateKey) {
     if (isset($data[$candidateKey])) {
         if (is_array($data[$candidateKey])) {
-            $rawFinancialPage = $data[$candidateKey];
+            $rawGuidePage = $data[$candidateKey];
             break;
         }
         if (is_string($data[$candidateKey]) && $data[$candidateKey] !== '') {
             $decoded = json_decode($data[$candidateKey], true);
             if (is_array($decoded)) {
-                $rawFinancialPage = $decoded;
+                $rawGuidePage = $decoded;
                 break;
             }
         }
     }
 }
 
-if (empty($rawFinancialPage) && is_array($financial_data ?? null) && !empty($financial_data)) {
-    $rawFinancialPage = $financial_data;
-} elseif (empty($rawFinancialPage) && is_array($financial_page ?? null) && !empty($financial_page)) {
-    $rawFinancialPage = $financial_page;
+if (empty($rawGuidePage) && is_array($guide_data ?? null) && !empty($guide_data)) {
+    $rawGuidePage = $guide_data;
+} elseif (empty($rawGuidePage) && is_array($guide_page ?? null) && !empty($guide_page)) {
+    $rawGuidePage = $guide_page;
 }
 
-if (empty($rawFinancialPage)) {
+if (empty($rawGuidePage)) {
     try {
         $pdo = \App\Config\Database::getConnection();
         $stmt = $pdo->prepare('SELECT page_data FROM pages WHERE page_key = :k LIMIT 1');
-        $stmt->execute(['k' => 'financial_page']);
+        $stmt->execute(['k' => 'guide_blog1']);
         $dbRaw = $stmt->fetchColumn();
         if (is_string($dbRaw) && $dbRaw !== '') {
             $decoded = json_decode($dbRaw, true);
             if (is_array($decoded)) {
-                $rawFinancialPage = $decoded;
+                $rawGuidePage = $decoded;
             }
         }
     } catch (\Throwable $e) {}
 }
 
-if (isset($rawFinancialPage[$current_lang]) && is_array($rawFinancialPage[$current_lang])) {
-    $financial_data = $rawFinancialPage[$current_lang];
-} elseif (isset($rawFinancialPage['de']) && is_array($rawFinancialPage['de'])) {
-    $financial_data = $rawFinancialPage['de'];
-} elseif (is_array($financial_data ?? null)) {
-    $financial_data = $financial_data;
+if (isset($rawGuidePage[$current_lang]) && is_array($rawGuidePage[$current_lang])) {
+    $guide_data = $rawGuidePage[$current_lang];
+} elseif (isset($rawGuidePage['de']) && is_array($rawGuidePage['de'])) {
+    $guide_data = $rawGuidePage['de'];
+} elseif (is_array($guide_data ?? null)) {
+    $guide_data = $guide_data;
 } else {
-    $financial_data = [];
+    $guide_data = [];
 }
 
-// استخراج صورة الهيرو وموضعها الموحّدين عبر اللغات
-$sharedFinancialHeroImg = '';
+$sharedHeroImg = '';
 foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
-    if (isset($rawFinancialPage[$rootKey]) && is_string($rawFinancialPage[$rootKey]) && trim($rawFinancialPage[$rootKey]) !== '') {
-        $sharedFinancialHeroImg = trim($rawFinancialPage[$rootKey]);
+    if (isset($rawGuidePage[$rootKey]) && is_string($rawGuidePage[$rootKey]) && trim($rawGuidePage[$rootKey]) !== '') {
+        $sharedHeroImg = trim($rawGuidePage[$rootKey]);
         break;
     }
 }
-if ($sharedFinancialHeroImg === '' && is_string($financial_data['hero_img'] ?? null) && trim($financial_data['hero_img']) !== '') {
-    $sharedFinancialHeroImg = trim($financial_data['hero_img']);
+if ($sharedHeroImg === '' && is_string($guide_data['hero_img'] ?? null) && trim($guide_data['hero_img']) !== '') {
+    $sharedHeroImg = trim($guide_data['hero_img']);
 }
-if ($sharedFinancialHeroImg === '') {
+if ($sharedHeroImg === '') {
     foreach ($supported_langs as $langCode) {
-        $langHero = $rawFinancialPage[$langCode]['hero_img'] ?? '';
+        $langHero = $rawGuidePage[$langCode]['hero_img'] ?? '';
         if (is_string($langHero) && trim($langHero) !== '') {
-            $sharedFinancialHeroImg = trim($langHero);
+            $sharedHeroImg = trim($langHero);
             break;
         }
     }
 }
 
-$sharedFinancialHeroPos = '';
+$sharedHeroPos = '';
 foreach (['shared_hero_position', 'hero_position'] as $posKey) {
-    if (isset($rawFinancialPage[$posKey]) && is_string($rawFinancialPage[$posKey]) && trim($rawFinancialPage[$posKey]) !== '') {
-        $sharedFinancialHeroPos = trim($rawFinancialPage[$posKey]);
+    if (isset($rawGuidePage[$posKey]) && is_string($rawGuidePage[$posKey]) && trim($rawGuidePage[$posKey]) !== '') {
+        $sharedHeroPos = trim($rawGuidePage[$posKey]);
         break;
     }
 }
-if ($sharedFinancialHeroPos === '' && is_string($financial_data['hero_position'] ?? null) && trim($financial_data['hero_position']) !== '') {
-    $sharedFinancialHeroPos = trim($financial_data['hero_position']);
+if ($sharedHeroPos === '' && is_string($guide_data['hero_position'] ?? null) && trim($guide_data['hero_position']) !== '') {
+    $sharedHeroPos = trim($guide_data['hero_position']);
 }
-if ($sharedFinancialHeroPos === '') {
+if ($sharedHeroPos === '') {
     foreach ($supported_langs as $langCode) {
-        $langPos = $rawFinancialPage[$langCode]['hero_position'] ?? '';
+        $langPos = $rawGuidePage[$langCode]['hero_position'] ?? '';
         if (is_string($langPos) && trim($langPos) !== '') {
-            $sharedFinancialHeroPos = trim($langPos);
+            $sharedHeroPos = trim($langPos);
             break;
         }
     }
 }
-if ($sharedFinancialHeroPos === '') {
-    $sharedFinancialHeroPos = 'center center';
+if ($sharedHeroPos === '') {
+    $sharedHeroPos = 'center center';
 }
 
-$from = $_GET['from'] ?? 'education';
-if ($from === 'job') {
-    $parent_url  = '/' . $current_lang . '/job';
-    $parent_name = $txt['voc_training'];
-} else {
-    $parent_url  = '/' . $current_lang . '/education';
-    $parent_name = $txt['higher_edu'];
-}
+$sharedWhyImgs = is_array($rawGuidePage['shared_why_img'] ?? null)
+    ? $rawGuidePage['shared_why_img']
+    : (is_array($guide_data['shared_why_img'] ?? null) ? $guide_data['shared_why_img'] : []);
 
 $is_admin_active = !empty($is_admin) && $is_admin === true;
 ?>
 
-<!-- ================= BREADCRUMB SECTION START ================= -->
-<div class="custom-container pt-5 editable-wrapper" dir="<?php echo htmlspecialchars($current_dir, ENT_QUOTES, 'UTF-8'); ?>">
-  <div class="edit-board-box">
-    <?php if ($is_admin_active): ?>
-      <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#blockedBreadcrumbModal" title="<?php echo htmlspecialchars($txt['edit_bc'], ENT_QUOTES, 'UTF-8'); ?>">
-          <i class="bi bi-pencil-fill"></i>
-      </button>
-    <?php endif; ?>
-
-    <?php
-    $bc_url  = $financial_data['page_breadcrumb_url'] ?? '#';
-    $bc_text = $financial_data['page_breadcrumb'] ?? $txt['default_bc'];
-    ?>
-    <nav aria-label="breadcrumb">
-      <ol class="breadcrumb justify-content-start">
-        <li class="breadcrumb-item"><a href="/<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>/home"><?php echo htmlspecialchars($txt['home'], ENT_QUOTES, 'UTF-8'); ?></a></li>
-        <li class="breadcrumb-item"><a href="<?php echo htmlspecialchars($parent_url, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($parent_name, ENT_QUOTES, 'UTF-8'); ?></a></li>
-        <li class="breadcrumb-item" aria-current="page">
-          <a href="<?php echo htmlspecialchars($bc_url, ENT_QUOTES, 'UTF-8'); ?>">
-            <?php echo htmlspecialchars($bc_text, ENT_QUOTES, 'UTF-8'); ?>
-          </a>
-        </li>
-      </ol>
-    </nav>
-  </div>
-</div>
-<!-- Breadcrumb end -->
-
 <!-- ================= CUSTOM HERO SECTION START ================= -->
-<section class="custom-services py-5 editable-wrapper" dir="<?php echo htmlspecialchars($current_dir, ENT_QUOTES, 'UTF-8'); ?>">
+<section class="custom-services custom-guide py-5 editable-wrapper" dir="<?php echo htmlspecialchars($current_dir, ENT_QUOTES, 'UTF-8'); ?>">
   <div class="edit-board-box">
     <?php if ($is_admin_active): ?>
-      <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#blockedHeroModal" title="<?php echo htmlspecialchars($txt['edit_hero'], ENT_QUOTES, 'UTF-8'); ?>">
+      <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#guideHeroModal" title="<?php echo htmlspecialchars($txt['edit_hero'], ENT_QUOTES, 'UTF-8'); ?>">
           <i class="bi bi-pencil-fill"></i>
       </button>
     <?php endif; ?>
 
     <?php
-    $hero_img = get_image_url($sharedFinancialHeroImg !== '' ? $sharedFinancialHeroImg : null, 'assets/img/education/servicesimg7.png');
-    $hero_pos = htmlspecialchars($sharedFinancialHeroPos, ENT_QUOTES, 'UTF-8');
+    $hero_img = get_image_url($sharedHeroImg !== '' ? $sharedHeroImg : null, 'assets/img/home/image(0).jpg');
+    $hero_pos = htmlspecialchars($sharedHeroPos, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="custom-container">
-      <div class="financial-hero custom-hero"
+      <div class="custom-hero"
         style="background-image: url('<?php echo htmlspecialchars($hero_img, ENT_QUOTES, 'UTF-8'); ?>'); background-position: <?php echo $hero_pos; ?>;">
       </div>
     </div>
@@ -242,76 +221,61 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 <!-- ================= CUSTOM SERVICES INFO SECTION START ================= -->
 <section class="custom-services-info py-5" dir="<?php echo htmlspecialchars($current_dir, ENT_QUOTES, 'UTF-8'); ?>">
   <div class="custom-container">
-    
-    <!-- 1. العنوان الرئيسي والأهمية -->
+
+    <!-- 1. العنوان الرئيسي والوصف -->
     <div class="head-info pb-4 mb-4 editable-wrapper">
       <div class="edit-board-box">
         <?php if ($is_admin_active): ?>
-          <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#blockedMainModal" title="<?php echo htmlspecialchars($txt['edit_main'], ENT_QUOTES, 'UTF-8'); ?>">
+          <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#guideMainModal" title="<?php echo htmlspecialchars($txt['edit_main'], ENT_QUOTES, 'UTF-8'); ?>">
               <i class="bi bi-pencil-fill"></i>
           </button>
         <?php endif; ?>
 
-        <h2 class="main-text"><?php echo htmlspecialchars((string)($financial_data['main_title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h2>
-        <p class="par-text"><?php echo nl2br(htmlspecialchars((string)($financial_data['main_desc'] ?? ''), ENT_QUOTES, 'UTF-8')); ?></p>
-        
-        <h5 class="advice-text mt-5"><?php echo htmlspecialchars((string)($financial_data['importance_title'] ?? $txt['importance_ttl']), ENT_QUOTES, 'UTF-8'); ?></h5>
-        <p><?php echo nl2br(htmlspecialchars((string)($financial_data['importance_desc'] ?? ''), ENT_QUOTES, 'UTF-8')); ?></p>
+        <h2 class="main-text"><?php echo htmlspecialchars((string)($guide_data['main_title'] ?? $txt['default_title']), ENT_QUOTES, 'UTF-8'); ?></h2>
+        <p class="par-text"><?php echo nl2br(htmlspecialchars((string)($guide_data['main_desc'] ?? ''), ENT_QUOTES, 'UTF-8')); ?></p>
       </div>
     </div>
 
-    <!-- 2. خيارات الضمان المالي -->
-    <div class="advice-check my-5 pb-4 editable-wrapper">
-      <div class="edit-board-box">
-        <?php if ($is_admin_active): ?>
-          <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#blockedOptionsModal" title="<?php echo htmlspecialchars($txt['edit_options'], ENT_QUOTES, 'UTF-8'); ?>">
-              <i class="bi bi-pencil-fill"></i>
-          </button>
-        <?php endif; ?>
-
-        <h5 class="advice-text mb-4"><?php echo htmlspecialchars((string)($financial_data['options_title'] ?? $txt['options_ttl']), ENT_QUOTES, 'UTF-8'); ?></h5>
-        <div class="d-flex flex-column gap-3">
-          <?php 
-          $options_items = $financial_data['options_items'] ?? [];
-          if (is_array($options_items) && !empty($options_items)):
-              foreach ($options_items as $opt): 
-                  if (empty($opt)) continue;
-          ?>
-            <p class="mb-0">✅️ <?php echo htmlspecialchars((string)$opt, ENT_QUOTES, 'UTF-8'); ?></p>
-          <?php 
-              endforeach;
-          else:
-          ?>
-            <p class="mb-0 text-muted"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
-          <?php endif; ?>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. الحساب البنكي المغلق -->
+    <!-- 2. ملاحظات هامة جداً -->
     <div class="advice-stars pb-4 mb-4 editable-wrapper">
       <div class="edit-board-box">
         <?php if ($is_admin_active): ?>
-          <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#blockedAccountModal" title="<?php echo htmlspecialchars($txt['edit_account'], ENT_QUOTES, 'UTF-8'); ?>">
+          <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#guideNotesModal" title="<?php echo htmlspecialchars($txt['edit_notes'], ENT_QUOTES, 'UTF-8'); ?>">
               <i class="bi bi-pencil-fill"></i>
           </button>
         <?php endif; ?>
 
-        <h5 class="advice-text mb-4"><?php echo htmlspecialchars((string)($financial_data['account_title'] ?? $txt['account_ttl']), ENT_QUOTES, 'UTF-8'); ?></h5>
+        <h5 class="advice-text mb-4"><?php echo htmlspecialchars((string)($guide_data['notes_title'] ?? $txt['default_notes_ttl']), ENT_QUOTES, 'UTF-8'); ?></h5>
         <ul class="star-list list-unstyled d-flex flex-column gap-3">
-          <?php 
-          $account_points = $financial_data['account_points'] ?? [];
-          if (is_array($account_points) && !empty($account_points)):
-              foreach ($account_points as $point): 
-                  if (empty($point)) continue;
+          <?php
+          $notes_items = $guide_data['notes_items'] ?? [];
+          if (is_array($notes_items) && !empty($notes_items)):
+              foreach ($notes_items as $note):
+                  if (empty($note)) continue;
+                  $noteTitle = is_array($note) ? (string)($note['title'] ?? '') : (string)$note;
+                  $noteText  = is_array($note) ? (string)($note['text'] ?? ($note['desc'] ?? '')) : '';
+                  $subItems  = (is_array($note) && !empty($note['sub_items']) && is_array($note['sub_items'])) ? $note['sub_items'] : [];
           ?>
             <li>
-              <p class="mb-0 d-flex align-items-start">
-                <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
-                <span><?php echo htmlspecialchars((string)$point, ENT_QUOTES, 'UTF-8'); ?></span>
-              </p>
+              <?php if ($noteTitle !== ''): ?>
+                <p class="fw-bold mb-1 d-flex align-items-start">
+                  <img src="<?php echo htmlspecialchars(get_image_url('assets/img/starList.svg.webp'), ENT_QUOTES, 'UTF-8'); ?>" alt="" class="ms-2 me-2 flex-shrink-0" width="25"/>
+                  <span><?php echo htmlspecialchars($noteTitle, ENT_QUOTES, 'UTF-8'); ?></span>
+                </p>
+              <?php endif; ?>
+              <?php if ($noteText !== ''): ?>
+                <p class="mb-0"><?php echo nl2br(htmlspecialchars($noteText, ENT_QUOTES, 'UTF-8')); ?></p>
+              <?php endif; ?>
+              <?php if (!empty($subItems)): ?>
+                <ul class="mt-2 d-flex flex-column gap-2">
+                  <?php foreach ($subItems as $sub): ?>
+                    <?php if (empty($sub)) continue; ?>
+                    <li><p class="mb-0"><?php echo $sanitizeSubHtml((string)$sub); ?></p></li>
+                  <?php endforeach; ?>
+                </ul>
+              <?php endif; ?>
             </li>
-          <?php 
+          <?php
               endforeach;
           else:
           ?>
@@ -323,53 +287,145 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
       </div>
     </div>
 
-    <!-- 4. الروابط الخارجية (Dr.WALTER, FINTIBA وغيرها) -->
-    <div class="py-5 editable-wrapper">
-      <div class="edit-board-box">
-        <?php if ($is_admin_active): ?>
-          <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#blockedLinksModal" title="<?php echo htmlspecialchars($txt['edit_links'], ENT_QUOTES, 'UTF-8'); ?>">
-              <i class="bi bi-pencil-fill"></i>
-          </button>
-        <?php endif; ?>
-
-        <div class="custom-container">
-          <?php 
-          $service_links = $financial_data['service_links'] ?? [];
-          if (is_array($service_links) && !empty($service_links)):
-              foreach ($service_links as $index => $link): 
-                  if (!is_array($link)) continue;
-                  $is_active_link = !empty($link['active']);
-                  $base_class = $is_active_link ? 'link active' : 'link';
-                  $link_class = ($index === 0) ? $base_class : $base_class . ' mt-4';
-                  $safeLinkUrl = $sanitizeExternalHref((string)($link['url'] ?? ''));
-                  $link_text  = (string)($link['text'] ?? '');
-          ?>
-            <div class="<?php echo $link_class; ?>">
-              <p class="text-center mb-0">
-                <?php if ($safeLinkUrl !== ''): ?>
-                  <a href="<?php echo htmlspecialchars($safeLinkUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" class="text-decoration-none" style="color: inherit;">
-                    <?php echo htmlspecialchars($link_text, ENT_QUOTES, 'UTF-8'); ?>
-                  </a>
-                <?php else: ?>
-                  <?php echo htmlspecialchars($link_text, ENT_QUOTES, 'UTF-8'); ?>
-                <?php endif; ?>
-              </p>
-            </div>
-          <?php 
-              endforeach;
-          endif;
-          ?>
-        </div>
-      </div>
-    </div>
-
   </div>
 </section>
 <!-- custom-services-info end -->
 
+<!-- ================= WHY STUDY SECTION START ================= -->
+<section class="study py-5 editable-wrapper" dir="<?php echo htmlspecialchars($current_dir, ENT_QUOTES, 'UTF-8'); ?>">
+  <div class="edit-board-box">
+    <?php if ($is_admin_active): ?>
+      <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#guideWhyModal" title="<?php echo htmlspecialchars($txt['edit_why'], ENT_QUOTES, 'UTF-8'); ?>">
+          <i class="bi bi-pencil-fill"></i>
+      </button>
+    <?php endif; ?>
+
+    <div class="custom-container">
+      <div class="mb-5">
+        <h2 class="sec-title"><?php echo htmlspecialchars((string)($guide_data['why_title'] ?? $txt['default_why_ttl']), ENT_QUOTES, 'UTF-8'); ?></h2>
+        <p class="main-p"><?php echo htmlspecialchars((string)($guide_data['why_desc'] ?? $txt['default_why_desc']), ENT_QUOTES, 'UTF-8'); ?></p>
+      </div>
+      <div class="row g-3">
+        <?php
+        $why_cards = $guide_data['why_cards'] ?? [];
+        if (is_array($why_cards) && !empty($why_cards)):
+            foreach ($why_cards as $cIdx => $card):
+                if (!is_array($card)) continue;
+                $rawCardImg = (!empty($card['img']) && is_string($card['img']))
+                    ? trim($card['img'])
+                    : ($sharedWhyImgs[$cIdx] ?? null);
+                $card_img_url = get_image_url($rawCardImg, 'assets/img/education/edu-services1.png');
+        ?>
+          <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+            <div class="card choose-card h-100">
+              <div class="card-body">
+                <a href="<?php echo htmlspecialchars($sanitizeHref((string)($card['url'] ?? '#')), ENT_QUOTES, 'UTF-8'); ?>">
+                  <img src="<?php echo htmlspecialchars($card_img_url, ENT_QUOTES, 'UTF-8'); ?>" alt="" />
+                </a>
+                <h5 class="card-title"><?php echo htmlspecialchars((string)($card['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h5>
+                <p class="card-text"><?php echo htmlspecialchars((string)($card['text'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
+              </div>
+            </div>
+          </div>
+        <?php
+            endforeach;
+        else:
+        ?>
+          <div class="col-12 text-center text-muted py-4">
+            <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
+          </div>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- why study end -->
+
+<!-- ================= TIMELINE SECTION START ================= -->
+<section class="timeline-section py-5 editable-wrapper" dir="<?php echo htmlspecialchars($current_dir, ENT_QUOTES, 'UTF-8'); ?>">
+  <div class="edit-board-box">
+    <?php if ($is_admin_active): ?>
+      <button type="button" class="edit-pen" data-bs-toggle="modal" data-bs-target="#guideTimelineModal" title="<?php echo htmlspecialchars($txt['edit_timeline'], ENT_QUOTES, 'UTF-8'); ?>">
+          <i class="bi bi-pencil-fill"></i>
+      </button>
+    <?php endif; ?>
+
+    <div class="custom-container">
+      <div class="mb-5">
+        <h2 class="sec-title"><?php echo htmlspecialchars((string)($guide_data['timeline_title'] ?? $txt['default_tl_ttl']), ENT_QUOTES, 'UTF-8'); ?></h2>
+        <p class="main-p"><?php echo htmlspecialchars((string)($guide_data['timeline_desc'] ?? $txt['default_tl_desc']), ENT_QUOTES, 'UTF-8'); ?></p>
+      </div>
+
+      <?php
+      $steps = $guide_data['timeline_steps'] ?? [];
+      if (is_array($steps) && !empty($steps)):
+      ?>
+        <!-- Desktop Map Timeline -->
+        <div class="map-container d-none d-lg-block">
+          <div class="map-box">
+            <img src="<?php echo htmlspecialchars(get_image_url('assets/img/vector/Vector.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="base" class="line-base">
+            <img src="<?php echo htmlspecialchars(get_image_url('assets/img/vector/Vector-1.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="active" class="line-active">
+
+            <?php
+            foreach ($steps as $index => $step):
+                if (!is_array($step)) continue;
+                $num = str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT);
+            ?>
+              <div class="step-wrapper step-<?php echo (int)($index + 1); ?>">
+                <div class="step-img-num">
+                  <img src="<?php echo htmlspecialchars(get_image_url($step['num_img'] ?? null, 'assets/img/vector/Group' . ($index + 1) . '.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($num, ENT_QUOTES, 'UTF-8'); ?>">
+                </div>
+                <div class="icon-main">
+                  <img src="<?php echo htmlspecialchars(get_image_url($step['icon'] ?? null, 'assets/img/vector/Grouptime' . ($index + 1) . '.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="" />
+                </div>
+                <div class="info-content">
+                  <h3><?php echo htmlspecialchars((string)($step['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h3>
+                  <span class="dot <?php echo htmlspecialchars((string)($step['dot_class'] ?? 'bg-blue'), ENT_QUOTES, 'UTF-8'); ?>"></span>
+                  <h4><?php echo htmlspecialchars((string)($step['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h4>
+                  <p><?php echo htmlspecialchars((string)($step['desc'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
+                </div>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <!-- Mobile Timeline -->
+        <div class="mobile-timeline d-lg-none">
+          <?php
+          foreach ($steps as $index => $step):
+              if (!is_array($step)) continue;
+              $num = str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT);
+          ?>
+            <div class="m-step">
+              <div class="m-number-box">
+                <span class="m-num"><?php echo htmlspecialchars($num, ENT_QUOTES, 'UTF-8'); ?></span>
+              </div>
+              <div class="m-content">
+                <div class="m-header">
+                  <div class="m-icon">
+                    <img src="<?php echo htmlspecialchars(get_image_url($step['icon'] ?? null, 'assets/img/vector/Grouptime' . ($index + 1) . '.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="" />
+                  </div>
+                  <h3><?php echo htmlspecialchars((string)($step['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h3>
+                </div>
+                <h4><?php echo htmlspecialchars((string)($step['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h4>
+                <p><?php echo htmlspecialchars((string)($step['desc'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php else: ?>
+        <div class="text-center text-muted py-4">
+          <p class="mb-0"><?php echo htmlspecialchars($txt['no_steps'], ENT_QUOTES, 'UTF-8'); ?></p>
+        </div>
+      <?php endif; ?>
+    </div>
+  </div>
+</section>
+<!-- time line end -->
+
 <?php
-$financial_modals_file = __DIR__ . '/includes/admin_financial_modals.php';
-if ($is_admin_active && is_file($financial_modals_file)) { 
-    include_once $financial_modals_file; 
+$guide_modals_file = __DIR__ . '/includes/admin_guide_blog1_modals.php';
+if ($is_admin_active && is_file($guide_modals_file)) {
+    include_once $guide_modals_file;
 }
 ?>

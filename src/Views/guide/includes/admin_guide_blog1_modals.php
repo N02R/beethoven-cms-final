@@ -226,6 +226,9 @@ $sharedStepImgs = is_array($sharedStepImgs ?? null)
 $modalHeroImg = (string)($sharedHeroImg ?? ($rawGuideAll['shared_hero_img'] ?? ($guide_data['hero_img'] ?? '')));
 $modalHeroPos = (string)($sharedHeroPos ?? ($rawGuideAll['shared_hero_position'] ?? ($guide_data['hero_position'] ?? 'center center')));
 
+$modalMainTitle = (string)($guide_data['main_title'] ?? '');
+$modalMainDesc  = (string)($guide_data['main_desc'] ?? '');
+
 $positions = [
     'center center' => 'وسط (Center)',
     'top center'    => 'أعلى الوسط (Top Center)',
@@ -291,7 +294,7 @@ $positions = [
 
 <!-- 2. Modal: تعديل العنوان الرئيسي والوصف (Main Content) -->
 <div class="modal fade custom-modal" id="guideMainModal" tabindex="-1" aria-hidden="true" dir="<?php echo $modal_dir; ?>">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
@@ -307,16 +310,14 @@ $positions = [
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8'); ?>">
 
-                    <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
-                        <div class="row g-3">
-                            <div class="col-12 <?php echo $modal_align; ?>">
-                                <label class="small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($mTxt['main_title_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
-                                <input type="text" class="form-control" name="main_title" value="<?php echo htmlspecialchars((string)($guide_data['main_title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
-                            </div>
-                            <div class="col-12 <?php echo $modal_align; ?>">
-                                <label class="small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($mTxt['main_desc_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
-                                <textarea class="form-control" name="main_desc" rows="4" style="height: auto; padding: 12px 16px;"><?php echo htmlspecialchars((string)($guide_data['main_desc'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></textarea>
-                            </div>
+                    <div class="p-4 shadow-sm mb-0" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
+                        <div class="mb-3 <?php echo $modal_align; ?>">
+                            <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['main_title_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
+                            <input type="text" class="form-control" name="main_title" value="<?php echo htmlspecialchars($modalMainTitle, ENT_QUOTES, 'UTF-8'); ?>" required>
+                        </div>
+                        <div class="mb-0 <?php echo $modal_align; ?>">
+                            <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['main_desc_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
+                            <textarea class="form-control" name="main_desc" rows="4" style="height: auto; padding: 12px 16px;" required><?php echo htmlspecialchars($modalMainDesc, ENT_QUOTES, 'UTF-8'); ?></textarea>
                         </div>
                     </div>
                 </form>

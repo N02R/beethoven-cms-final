@@ -20,7 +20,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 $supported_langs = ['de', 'en', 'ar'];
-$rawLang = (string)($current_lang ?? ($_SESSION['site_lang'] ?? ($_GET['lang'] ?? 'de')));
+$rawLang = (string)($_SESSION['site_lang'] ?? ($current_lang ?? ($_GET['lang'] ?? 'de')));
 $current_lang = in_array(strtolower(trim($rawLang)), $supported_langs, true)
     ? strtolower(trim($rawLang))
     : 'de';
@@ -38,16 +38,35 @@ if (!is_array($lang)) {
     $lang = [];
 }
 
-if (empty($csrf_token) || !is_string($csrf_token)) {
-    if (class_exists('\App\Core\Security') && method_exists('\App\Core\Security', 'generateCsrfToken')) {
-        $csrf_token = (string)\App\Core\Security::generateCsrfToken();
-    } elseif (!empty($_SESSION['csrf_token']) && is_string($_SESSION['csrf_token'])) {
+if (class_exists('\App\Core\Security') && method_exists('\App\Core\Security', 'generateCsrfToken')) {
+    $csrf_token = (string)\App\Core\Security::generateCsrfToken();
+} elseif (empty($csrf_token) || !is_string($csrf_token)) {
+    if (!empty($_SESSION['csrf_token']) && is_string($_SESSION['csrf_token'])) {
         $csrf_token = $_SESSION['csrf_token'];
     } else {
         $csrf_token = bin2hex(random_bytes(32));
         $_SESSION['csrf_token'] = $csrf_token;
     }
 }
+
+$normalizeModalAssetUrl = static function (string $url): string {
+    $clean = trim($url);
+    if ($clean === '' || preg_match('/^(https?:\/\/|\/)/i', $clean)) {
+        return $clean;
+    }
+    return '/' . ltrim($clean, './');
+};
+
+$resolveModalImageUrl = static function (?string $primary, ?string $fallback = null) use ($normalizeModalAssetUrl): string {
+    if (!function_exists('get_image_url')) {
+        $target = ($primary !== null && trim($primary) !== '') ? trim($primary) : (string)($fallback ?? '');
+        return $normalizeModalAssetUrl($target);
+    }
+    $resolved = ($fallback !== null)
+        ? (string)get_image_url($primary, $fallback)
+        : (string)get_image_url($primary);
+    return $normalizeModalAssetUrl($resolved);
+};
 
 $modalI18n = [
     'de' => [
@@ -58,6 +77,7 @@ $modalI18n = [
         'success_title'  => 'Erfolgreich!',
         'error_title'    => 'Fehler!',
         'warning_title'  => 'Hinweis',
+        'max_steps_warn' => 'Es können maximal 6 Schritte in der Zeitleiste hinzugefügt werden.',
         'hero_modal_ttl' => 'Titelbild bearbeiten',
         'hero_img_lbl'   => 'Titelbild (Hero Image)',
         'hero_pos_lbl'   => 'Bildposition (Background Position)',
@@ -80,6 +100,7 @@ $modalI18n = [
         'step_title_lbl' => 'Schrittname',
         'step_sub_lbl'   => 'Untertitel',
         'step_desc_lbl'  => 'Beschreibung',
+        'step_order_lbl' => 'Reihenfolge',
         'step_icon_lbl'  => 'Symbol',
         'tl_add_btn'     => 'Schritt hinzufügen',
         'delete_item'    => 'Löschen',
@@ -94,6 +115,7 @@ $modalI18n = [
         'success_title'  => 'Success!',
         'error_title'    => 'Error!',
         'warning_title'  => 'Notice',
+        'max_steps_warn' => 'You cannot add more than 6 steps to the timeline.',
         'hero_modal_ttl' => 'Edit Hero Image',
         'hero_img_lbl'   => 'Hero Image',
         'hero_pos_lbl'   => 'Background Position',
@@ -116,6 +138,7 @@ $modalI18n = [
         'step_title_lbl' => 'Step Title',
         'step_sub_lbl'   => 'Subtitle',
         'step_desc_lbl'  => 'Description',
+        'step_order_lbl' => 'Order',
         'step_icon_lbl'  => 'Icon',
         'tl_add_btn'     => 'Add Step',
         'delete_item'    => 'Delete',
@@ -130,6 +153,7 @@ $modalI18n = [
         'success_title'  => 'تم بنجاح!',
         'error_title'    => 'عذراً، حدث خطأ!',
         'warning_title'  => 'تنبيه هام',
+        'max_steps_warn' => 'عذراً، لا يمكن إضافة أكثر من 6 عناصر في خط الزمن (Timeline).',
         'hero_modal_ttl' => 'تعديل صورة الغلاف الرئيسية',
         'hero_img_lbl'   => 'صورة الغلاف (Hero Image)',
         'hero_pos_lbl'   => 'موضع الصورة (Background Position)',
@@ -152,6 +176,7 @@ $modalI18n = [
         'step_title_lbl' => 'عنوان الخطوة',
         'step_sub_lbl'   => 'العنوان الفرعي',
         'step_desc_lbl'  => 'الوصف التفصيلي',
+        'step_order_lbl' => 'الترتيب',
         'step_icon_lbl'  => 'أيقونة الخطوة',
         'tl_add_btn'     => 'إضافة خطوة جديدة',
         'delete_item'    => 'حذف',
@@ -161,13 +186,45 @@ $modalI18n = [
 ];
 $mTxt = $modalI18n[$current_lang];
 
-$guide_data = is_array($guide_data ?? null) ? $guide_data : [];
+$rawGuideAll = [];
+if (isset($rawGuidePage) && is_array($rawGuidePage) && !empty($rawGuidePage)) {
+    $rawGuideAll = $rawGuidePage;
+} elseif (function_exists('get_setting')) {
+    $rawSetting = get_setting('guide_blog1_page', '{}');
+    $decodedSetting = is_string($rawSetting) ? json_decode($rawSetting, true) : (is_array($rawSetting) ? $rawSetting : []);
+    if (is_array($decodedSetting)) {
+        $rawGuideAll = $decodedSetting;
+    }
+}
+
+if (empty($guide_data) || !is_array($guide_data)) {
+    if (isset($rawGuideAll[$current_lang]) && is_array($rawGuideAll[$current_lang])) {
+        $guide_data = $rawGuideAll[$current_lang];
+    } elseif (isset($rawGuideAll['de']) && is_array($rawGuideAll['de'])) {
+        $guide_data = $rawGuideAll['de'];
+    } elseif (isset($rawGuideAll['en']) && is_array($rawGuideAll['en'])) {
+        $guide_data = $rawGuideAll['en'];
+    } elseif (isset($rawGuideAll['ar']) && is_array($rawGuideAll['ar'])) {
+        $guide_data = $rawGuideAll['ar'];
+    } else {
+        $guide_data = [];
+    }
+}
+
 $sharedWhyImgs = is_array($sharedWhyImgs ?? null)
     ? $sharedWhyImgs
-    : (is_array($guide_data['shared_why_img'] ?? null) ? $guide_data['shared_why_img'] : []);
+    : (is_array($rawGuideAll['shared_why_img'] ?? null)
+        ? $rawGuideAll['shared_why_img']
+        : (is_array($guide_data['shared_why_img'] ?? null) ? $guide_data['shared_why_img'] : []));
 
-$modalHeroImg = (string)($sharedHeroImg ?? ($guide_data['hero_img'] ?? ''));
-$modalHeroPos = (string)($sharedHeroPos ?? ($guide_data['hero_position'] ?? 'center center'));
+$sharedStepImgs = is_array($sharedStepImgs ?? null)
+    ? $sharedStepImgs
+    : (is_array($rawGuideAll['shared_steps_img'] ?? null)
+        ? $rawGuideAll['shared_steps_img']
+        : (is_array($guide_data['shared_steps_img'] ?? null) ? $guide_data['shared_steps_img'] : []));
+
+$modalHeroImg = (string)($sharedHeroImg ?? ($rawGuideAll['shared_hero_img'] ?? ($guide_data['hero_img'] ?? '')));
+$modalHeroPos = (string)($sharedHeroPos ?? ($rawGuideAll['shared_hero_position'] ?? ($guide_data['hero_position'] ?? 'center center')));
 
 $positions = [
     'center center' => 'وسط (Center)',
@@ -205,7 +262,7 @@ $positions = [
                                 <div class="d-flex align-items-center gap-2">
                                     <?php if ($modalHeroImg !== ''): ?>
                                         <div class="p-1 bg-light rounded-3 border d-flex align-items-center justify-content-center" style="flex-shrink: 0;">
-                                            <img src="<?php echo htmlspecialchars(get_image_url($modalHeroImg, 'assets/img/home/image(0).jpg'), ENT_QUOTES, 'UTF-8'); ?>" alt="Hero" class="rounded-2" style="width: 40px; height: 40px; object-fit: cover;">
+                                            <img src="<?php echo htmlspecialchars($resolveModalImageUrl($modalHeroImg, 'assets/img/home/image(0).jpg'), ENT_QUOTES, 'UTF-8'); ?>" alt="Hero" class="rounded-2" style="width: 40px; height: 40px; object-fit: cover;">
                                         </div>
                                     <?php endif; ?>
                                     <input type="file" class="form-control" name="guide_hero_img" accept="image/*">
@@ -312,7 +369,7 @@ $positions = [
                                         </div>
                                         <div class="col-12 <?php echo $modal_align; ?>">
                                             <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['note_item_txt'], ENT_QUOTES, 'UTF-8'); ?></label>
-                                            <textarea class="form-control guide-note-text" name="notes[<?php echo (int)$index; ?>][text]" rows="2" style="height: auto; padding: 12px 16px;"><?php echo htmlspecialchars((string)($item['text'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></textarea>
+                                            <textarea class="form-control guide-note-text" name="notes[<?php echo (int)$index; ?>][text]" rows="2" style="height: auto; padding: 12px 16px;"><?php echo htmlspecialchars((string)($item['text'] ?? ($item['desc'] ?? '')), ENT_QUOTES, 'UTF-8'); ?></textarea>
                                         </div>
                                     </div>
                                     <div class="text-end">
@@ -366,11 +423,15 @@ $positions = [
                     </div>
 
                     <div id="guideWhyContainer" class="d-flex flex-column gap-3">
-                        <?php if (!empty($guide_data['why_cards']) && is_array($guide_data['why_cards'])): ?>
-                            <?php foreach (array_values($guide_data['why_cards']) as $index => $card): ?>
+                        <?php
+                        $rawWhyCardsList = $guide_data['why_cards'] ?? ($guide_data['why_items'] ?? []);
+                        if (!empty($rawWhyCardsList) && is_array($rawWhyCardsList)):
+                        ?>
+                            <?php foreach (array_values($rawWhyCardsList) as $index => $card): ?>
                                 <?php
                                     if (!is_array($card)) continue;
-                                    $cardImgVal = (string)($card['img'] ?? ($sharedWhyImgs[$index] ?? ''));
+                                    $cardImgVal  = (string)($sharedWhyImgs[$index] ?? ($card['img'] ?? ''));
+                                    $cardTextVal = (string)($card['text'] ?? ($card['desc'] ?? ''));
                                 ?>
                                 <div class="p-3 shadow-sm guide-why-row-item" id="why_card_row_<?php echo (int)$index; ?>" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;">
                                     <div class="row g-2 mb-3">
@@ -380,7 +441,7 @@ $positions = [
                                         </div>
                                         <div class="col-md-6 <?php echo $modal_align; ?>">
                                             <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['card_text_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
-                                            <input type="text" class="form-control guide-why-text" name="why_cards[<?php echo (int)$index; ?>][text]" value="<?php echo htmlspecialchars((string)($card['text'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                                            <input type="text" class="form-control guide-why-text" name="why_cards[<?php echo (int)$index; ?>][text]" value="<?php echo htmlspecialchars($cardTextVal, ENT_QUOTES, 'UTF-8'); ?>">
                                         </div>
                                     </div>
                                     <div class="row g-2 align-items-end">
@@ -389,7 +450,7 @@ $positions = [
                                             <div class="d-flex align-items-center gap-2">
                                                 <?php if ($cardImgVal !== ''): ?>
                                                     <div class="p-1 bg-light rounded-3 border d-flex align-items-center justify-content-center" style="flex-shrink: 0;">
-                                                        <img src="<?php echo htmlspecialchars(get_image_url($cardImgVal, 'assets/img/education/edu-services1.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="Card icon" class="rounded-2" style="width: 40px; height: 40px; object-fit: contain;">
+                                                        <img src="<?php echo htmlspecialchars($resolveModalImageUrl($cardImgVal, 'assets/img/education/edu-services1.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="Card icon" class="rounded-2" style="width: 40px; height: 40px; object-fit: contain;">
                                                     </div>
                                                 <?php endif; ?>
                                                 <input type="file" class="form-control guide-why-file" name="why_img_<?php echo (int)$index; ?>" accept="image/*">
@@ -448,11 +509,15 @@ $positions = [
                     </div>
 
                     <div id="guideTimelineContainer" class="d-flex flex-column gap-3">
-                        <?php if (!empty($guide_data['timeline_steps']) && is_array($guide_data['timeline_steps'])): ?>
-                            <?php foreach (array_values($guide_data['timeline_steps']) as $index => $step): ?>
+                        <?php
+                        $rawStepsList = $guide_data['timeline_steps'] ?? ($guide_data['steps'] ?? []);
+                        if (!empty($rawStepsList) && is_array($rawStepsList)):
+                        ?>
+                            <?php foreach (array_values($rawStepsList) as $index => $step): ?>
                                 <?php
                                     if (!is_array($step)) continue;
-                                    $stepIconVal = (string)($step['icon'] ?? '');
+                                    $stepIconVal  = (string)($sharedStepImgs[$index] ?? ($step['icon'] ?? ''));
+                                    $stepOrderVal = (string)($step['order'] ?? $index);
                                 ?>
                                 <div class="p-3 shadow-sm guide-timeline-row-item" id="guide_step_row_<?php echo (int)$index; ?>" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;">
                                     <div class="row g-2 mb-3">
@@ -466,9 +531,13 @@ $positions = [
                                         </div>
                                     </div>
                                     <div class="row g-2 mb-3">
-                                        <div class="col-12 <?php echo $modal_align; ?>">
+                                        <div class="col-md-9 <?php echo $modal_align; ?>">
                                             <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['step_desc_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
                                             <input type="text" class="form-control guide-step-desc" name="timeline[<?php echo (int)$index; ?>][desc]" value="<?php echo htmlspecialchars((string)($step['desc'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                                        </div>
+                                        <div class="col-md-3 <?php echo $modal_align; ?>">
+                                            <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['step_order_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
+                                            <input type="number" class="form-control guide-step-order" name="timeline[<?php echo (int)$index; ?>][order]" value="<?php echo htmlspecialchars($stepOrderVal, ENT_QUOTES, 'UTF-8'); ?>">
                                         </div>
                                     </div>
                                     <div class="row g-2 align-items-end">
@@ -477,7 +546,7 @@ $positions = [
                                             <div class="d-flex align-items-center gap-2">
                                                 <?php if ($stepIconVal !== ''): ?>
                                                     <div class="p-1 bg-light rounded-3 border d-flex align-items-center justify-content-center" style="flex-shrink: 0;">
-                                                        <img src="<?php echo htmlspecialchars(get_image_url($stepIconVal, 'assets/img/vector/Grouptime' . ($index + 1) . '.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="Step icon" class="rounded-2" style="width: 40px; height: 40px; object-fit: contain;">
+                                                        <img src="<?php echo htmlspecialchars($resolveModalImageUrl($stepIconVal, 'assets/img/vector/Grouptime' . ($index + 1) . '.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="Step icon" class="rounded-2" style="width: 40px; height: 40px; object-fit: contain;">
                                                     </div>
                                                 <?php endif; ?>
                                                 <input type="file" class="form-control guide-step-file" name="timeline_icon_<?php echo (int)$index; ?>" accept="image/*">
@@ -649,9 +718,14 @@ $positions = [
     function addGuideTimelineRow() {
         const container = document.getElementById('guideTimelineContainer');
         if (!container) return;
-        const nextIdx = container.querySelectorAll('.guide-timeline-row-item').length;
-        const rowUid = Date.now() + '_' + nextIdx;
 
+        const currentRows = container.querySelectorAll('.guide-timeline-row-item').length;
+        if (currentRows >= 6) {
+            window.showNotification(guideModalTxt.max_steps_warn, 'warning', guideModalTxt);
+            return;
+        }
+
+        const rowUid = Date.now() + '_' + currentRows;
         const div = document.createElement('div');
         div.className = 'p-3 shadow-sm guide-timeline-row-item mb-3';
         div.style.cssText = 'background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;';
@@ -660,25 +734,29 @@ $positions = [
             <div class="row g-2 mb-3">
                 <div class="col-md-6">
                     <label class="form-label fw-semibold small text-secondary">${escapeHtml(guideModalTxt.step_title_lbl)}</label>
-                    <input type="text" class="form-control guide-step-title" name="timeline[${nextIdx}][title]">
+                    <input type="text" class="form-control guide-step-title" name="timeline[${currentRows}][title]">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label fw-semibold small text-secondary">${escapeHtml(guideModalTxt.step_sub_lbl)}</label>
-                    <input type="text" class="form-control guide-step-subtitle" name="timeline[${nextIdx}][subtitle]">
+                    <input type="text" class="form-control guide-step-subtitle" name="timeline[${currentRows}][subtitle]">
                 </div>
             </div>
             <div class="row g-2 mb-3">
-                <div class="col-12">
+                <div class="col-md-9">
                     <label class="form-label fw-semibold small text-secondary">${escapeHtml(guideModalTxt.step_desc_lbl)}</label>
-                    <input type="text" class="form-control guide-step-desc" name="timeline[${nextIdx}][desc]">
+                    <input type="text" class="form-control guide-step-desc" name="timeline[${currentRows}][desc]">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small text-secondary">${escapeHtml(guideModalTxt.step_order_lbl)}</label>
+                    <input type="number" class="form-control guide-step-order" name="timeline[${currentRows}][order]" value="${currentRows}">
                 </div>
             </div>
             <div class="row g-2 align-items-end">
                 <div class="col-11">
                     <label class="form-label fw-semibold small text-secondary">${escapeHtml(guideModalTxt.step_icon_lbl)}</label>
-                    <input type="file" class="form-control guide-step-file" name="timeline_icon_${nextIdx}" accept="image/*">
+                    <input type="file" class="form-control guide-step-file" name="timeline_icon_${currentRows}" accept="image/*">
                 </div>
-                <input type="hidden" class="guide-step-old-icon" name="timeline[${nextIdx}][old_icon]" value="">
+                <input type="hidden" class="guide-step-old-icon" name="timeline[${currentRows}][old_icon]" value="">
                 <div class="col-1 text-center pb-1">
                     <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(guideModalTxt.delete_item)}">
                         <i class="bi bi-trash"></i>
@@ -740,12 +818,14 @@ $positions = [
                 const titleInput    = row.querySelector('.guide-step-title');
                 const subtitleInput = row.querySelector('.guide-step-subtitle');
                 const descInput     = row.querySelector('.guide-step-desc');
+                const orderInput    = row.querySelector('.guide-step-order');
                 const fileInput     = row.querySelector('.guide-step-file');
                 const oldIconInput  = row.querySelector('.guide-step-old-icon');
 
                 if (titleInput)    titleInput.name    = `timeline[${index}][title]`;
                 if (subtitleInput) subtitleInput.name = `timeline[${index}][subtitle]`;
                 if (descInput)     descInput.name     = `timeline[${index}][desc]`;
+                if (orderInput)    orderInput.name    = `timeline[${index}][order]`;
                 if (fileInput)     fileInput.name     = `timeline_icon_${index}`;
                 if (oldIconInput)  oldIconInput.name  = `timeline[${index}][old_icon]`;
             });

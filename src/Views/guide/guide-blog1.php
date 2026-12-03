@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Beethoven CMS - Guide Article 1 Page View (Gold Standard MVC, Multilingual & Security Hardened)
- * متطابق مع معيار education.php من حيث المنطق والستايل وبنية الـ Timeline مع الحفاظ على أقسام المقال.
+ * متطابق مع معيار education.php و financial.php من حيث المنطق والستايل وبنية الـ Timeline مع الحفاظ على أقسام المقال.
  */
 
 if (!defined('ALLOWED_ACCESS')) {
@@ -240,6 +240,10 @@ $hero_resolved_url = $resolveGuideImageUrl($sharedHeroImg, 'assets/img/home/imag
 $star_img_url = $resolveGuideImageUrl('assets/img/education/starList.svg', 'assets/img/starList.svg.webp');
 $timeline_line_base_url = $resolveGuideImageUrl('assets/img/vector/Vector.png', 'assets/img/vector/Vector.png');
 $timeline_line_active_url = $resolveGuideImageUrl('assets/img/vector/Vector-1.png', 'assets/img/vector/Vector-1.png');
+
+$notes_title = $guide_data['notes_title'] ?? $txt['default_notes_ttl'];
+$rawNotes = $guide_data['notes_items'] ?? [];
+$notes_items = is_array($rawNotes) ? $rawNotes : [];
 ?>
 
 <!-- ================= 1. GUIDE HERO SECTION START ================= -->
@@ -286,24 +290,59 @@ $timeline_line_active_url = $resolveGuideImageUrl('assets/img/vector/Vector-1.pn
               <i class="bi bi-pencil-fill"></i>
           </button>
         <?php endif; ?>
-        <h5 class="mb-4 note-text"><?php echo htmlspecialchars((string)($guide_data['notes_title'] ?? $txt['default_notes_ttl']), ENT_QUOTES, 'UTF-8'); ?></h5>
-        <ul class="star-list">
-          <?php foreach ((is_array($guide_data['notes_items'] ?? null) ? $guide_data['notes_items'] : []) as $note): ?>
-            <?php if (!is_array($note)) continue; ?>
+        <h5 class="mb-4 note-text"><?php echo htmlspecialchars((string)$notes_title, ENT_QUOTES, 'UTF-8'); ?></h5>
+        <ul class="star-list list-unstyled d-flex flex-column gap-3">
+          <?php
+          $renderedNotesCount = 0;
+          foreach ($notes_items as $note):
+              if (is_array($note)) {
+                  $noteTitle = trim((string)($note['title'] ?? ''));
+                  $noteText  = trim((string)($note['text'] ?? ($note['desc'] ?? '')));
+                  $subItems  = (!empty($note['sub_items']) && is_array($note['sub_items'])) ? $note['sub_items'] : [];
+              } elseif (is_scalar($note)) {
+                  $noteTitle = trim((string)$note);
+                  $noteText  = '';
+                  $subItems  = [];
+              } else {
+                  continue;
+              }
+
+              if ($noteTitle === '' && $noteText === '' && empty($subItems)) {
+                  continue;
+              }
+              $renderedNotesCount++;
+          ?>
             <li>
-              <p class="fw-bold"><img src="<?php echo htmlspecialchars($star_img_url, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($txt['star_alt'], ENT_QUOTES, 'UTF-8'); ?>" class="ms-2" width="25"/><?php echo htmlspecialchars((string)($note['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
-              <?php if (!empty($note['text'])): ?>
-                <p><?php echo nl2br(htmlspecialchars((string)$note['text'], ENT_QUOTES, 'UTF-8')); ?></p>
+              <?php if ($noteTitle !== ''): ?>
+                <p class="fw-bold mb-1 d-flex align-items-start">
+                  <img src="<?php echo htmlspecialchars($star_img_url, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($txt['star_alt'], ENT_QUOTES, 'UTF-8'); ?>" class="ms-2 me-2 flex-shrink-0" width="25"/>
+                  <span><?php echo htmlspecialchars($noteTitle, ENT_QUOTES, 'UTF-8'); ?></span>
+                </p>
               <?php endif; ?>
-              <?php if (!empty($note['sub_items']) && is_array($note['sub_items'])): ?>
-                <ul>
-                  <?php foreach ($note['sub_items'] as $sub): ?>
-                    <li><p><?php echo $sanitizeSubHtml((string)$sub); ?></p></li>
+              <?php if ($noteText !== ''): ?>
+                <p class="mb-0"><?php echo nl2br(htmlspecialchars($noteText, ENT_QUOTES, 'UTF-8')); ?></p>
+              <?php endif; ?>
+              <?php if (!empty($subItems)): ?>
+                <ul class="mt-2 d-flex flex-column gap-2">
+                  <?php foreach ($subItems as $sub): ?>
+                    <?php
+                    $cleanSub = $sanitizeSubHtml((string)$sub);
+                    if (trim(strip_tags($cleanSub)) === '') {
+                        continue;
+                    }
+                    ?>
+                    <li><p class="mb-0"><?php echo $cleanSub; ?></p></li>
                   <?php endforeach; ?>
                 </ul>
               <?php endif; ?>
             </li>
           <?php endforeach; ?>
+
+          <?php if ($renderedNotesCount === 0): ?>
+            <li class="text-muted">
+              <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
+            </li>
+          <?php endif; ?>
         </ul>
       </div>
     </div>

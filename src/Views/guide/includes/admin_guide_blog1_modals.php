@@ -239,7 +239,7 @@ $positions = [
 
 <!-- 1. Modal: تعديل صورة الغلاف (Hero) -->
 <div class="modal fade custom-modal" id="guideHeroModal" tabindex="-1" aria-hidden="true" dir="<?php echo $modal_dir; ?>">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
@@ -254,32 +254,29 @@ $positions = [
                     <input type="hidden" name="lang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="targetLang" value="<?php echo htmlspecialchars($current_lang, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8'); ?>">
+                    <input type="hidden" name="old_guide_hero_img" value="<?php echo htmlspecialchars($modalHeroImg, ENT_QUOTES, 'UTF-8'); ?>">
 
-                    <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
-                        <div class="row g-3">
-                            <div class="col-12 <?php echo $modal_align; ?>">
-                                <label class="small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($mTxt['hero_img_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
-                                <div class="d-flex align-items-center gap-2">
-                                    <?php if ($modalHeroImg !== ''): ?>
-                                        <div class="p-1 bg-light rounded-3 border d-flex align-items-center justify-content-center" style="flex-shrink: 0;">
-                                            <img src="<?php echo htmlspecialchars($resolveModalImageUrl($modalHeroImg, 'assets/img/home/image(0).jpg'), ENT_QUOTES, 'UTF-8'); ?>" alt="Hero" class="rounded-2" style="width: 40px; height: 40px; object-fit: cover;">
-                                        </div>
-                                    <?php endif; ?>
-                                    <input type="file" class="form-control" name="guide_hero_img" accept="image/*">
-                                </div>
-                                <input type="hidden" name="old_guide_hero_img" value="<?php echo htmlspecialchars($modalHeroImg, ENT_QUOTES, 'UTF-8'); ?>">
+                    <div class="p-4 shadow-sm mb-0" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
+                        <?php if ($modalHeroImg !== ''): ?>
+                            <div class="mb-4 text-center p-3 rounded-3" style="background: #f8fafc; border: 1px dashed #cbd5e1;">
+                                <img src="<?php echo htmlspecialchars($resolveModalImageUrl($modalHeroImg, 'assets/img/home/image(0).jpg'), ENT_QUOTES, 'UTF-8'); ?>" style="max-height: 120px; object-fit: contain; border-radius: 8px;" alt="Hero Preview">
                             </div>
+                        <?php endif; ?>
 
-                            <div class="col-12 <?php echo $modal_align; ?>">
-                                <label class="small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($mTxt['hero_pos_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
-                                <select class="form-select" name="hero_position">
-                                    <?php foreach ($positions as $posVal => $posLabel): ?>
-                                        <option value="<?php echo htmlspecialchars($posVal, ENT_QUOTES, 'UTF-8'); ?>" <?php echo ($modalHeroPos === $posVal) ? 'selected' : ''; ?>>
-                                            <?php echo htmlspecialchars($posLabel, ENT_QUOTES, 'UTF-8'); ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
+                        <div class="mb-3 <?php echo $modal_align; ?>">
+                            <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['hero_img_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
+                            <input type="file" class="form-control" name="guide_hero_img" accept="image/*">
+                        </div>
+
+                        <div class="mb-0 <?php echo $modal_align; ?>">
+                            <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['hero_pos_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
+                            <select class="form-select" name="hero_position">
+                                <?php foreach ($positions as $posVal => $posLabel): ?>
+                                    <option value="<?php echo htmlspecialchars($posVal, ENT_QUOTES, 'UTF-8'); ?>" <?php echo ($modalHeroPos === $posVal) ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($posLabel, ENT_QUOTES, 'UTF-8'); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
                     </div>
                 </form>

@@ -155,11 +155,11 @@ $modalI18n = [
         'warning_title'  => 'تنبيه هام',
         'max_steps_warn' => 'عذراً، لا يمكن إضافة أكثر من 6 عناصر في خط الزمن (Timeline).',
         'hero_modal_ttl' => 'تعديل صورة الغلاف الرئيسية',
-        'hero_img_lbl'   => 'صورة الغلاف ',
-        'hero_pos_lbl'   => 'موضع الصورة ',
+        'hero_img_lbl'   => 'صورة الغلاف (Hero Image)',
+        'hero_pos_lbl'   => 'موضع الصورة (Background Position)',
         'main_modal_ttl' => 'تعديل العنوان الرئيسي والوصف',
-        'main_title_lbl' => 'العنوان الرئيسي',
-        'main_desc_lbl'  => 'الوصف الرئيسي',
+        'main_title_lbl' => 'العنوان الرئيسي (Main Title)',
+        'main_desc_lbl'  => 'الوصف الرئيسي (Main Description)',
         'notes_modal_ttl'=> 'تعديل قسم الملاحظات الهامة',
         'notes_ttl_lbl'  => 'عنوان قسم الملاحظات',
         'note_item_ttl'  => 'عنوان الملاحظة',
@@ -172,7 +172,7 @@ $modalI18n = [
         'card_text_lbl'  => 'محتوى البطاقة',
         'card_img_lbl'   => 'أيقونة البطاقة',
         'why_add_btn'    => 'إضافة بطاقة جديدة',
-        'tl_modal_ttl'   => 'تعديل خطوات الرحلة ',
+        'tl_modal_ttl'   => 'تعديل خطوات الرحلة (Timeline)',
         'step_title_lbl' => 'عنوان الخطوة',
         'step_sub_lbl'   => 'العنوان الفرعي',
         'step_desc_lbl'  => 'الوصف التفصيلي',
@@ -228,6 +228,11 @@ $modalHeroPos = (string)($sharedHeroPos ?? ($rawGuideAll['shared_hero_position']
 
 $modalMainTitle = (string)($guide_data['main_title'] ?? '');
 $modalMainDesc  = (string)($guide_data['main_desc'] ?? '');
+
+$modalNotesTitle = (string)($guide_data['notes_title'] ?? '');
+$modalNotesItems = is_array($guide_data['notes_items'] ?? null)
+    ? array_values($guide_data['notes_items'])
+    : (is_array($guide_data['notes'] ?? null) ? array_values($guide_data['notes']) : []);
 
 $positions = [
     'center center' => 'وسط (Center)',
@@ -332,7 +337,7 @@ $positions = [
 
 <!-- 3. Modal: تعديل الملاحظات (Notes) -->
 <div class="modal fade custom-modal" id="guideNotesModal" tabindex="-1" aria-hidden="true" dir="<?php echo $modal_dir; ?>">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title">
@@ -350,32 +355,33 @@ $positions = [
 
                     <div class="p-4 shadow-sm mb-4" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <div class="mb-0 <?php echo $modal_align; ?>">
-                            <label class="form-label small fw-bold mb-1 text-secondary"><?php echo htmlspecialchars($mTxt['notes_ttl_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
-                            <input type="text" class="form-control" name="notes_title" value="<?php echo htmlspecialchars((string)($guide_data['notes_title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                            <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['notes_ttl_lbl'], ENT_QUOTES, 'UTF-8'); ?></label>
+                            <input type="text" class="form-control" name="notes_title" value="<?php echo htmlspecialchars($modalNotesTitle, ENT_QUOTES, 'UTF-8'); ?>">
                         </div>
                     </div>
 
                     <div id="guideNotesContainer" class="d-flex flex-column gap-3">
-                        <?php if (!empty($guide_data['notes_items']) && is_array($guide_data['notes_items'])): ?>
-                            <?php foreach (array_values($guide_data['notes_items']) as $index => $item): ?>
-                                <?php if (!is_array($item)) continue; ?>
-                                <div class="p-3 shadow-sm guide-note-row-item" id="note_row_<?php echo (int)$index; ?>" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;">
-                                    <div class="row g-2 mb-3">
-                                        <div class="col-12 <?php echo $modal_align; ?>">
-                                            <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['note_item_ttl'], ENT_QUOTES, 'UTF-8'); ?></label>
-                                            <input type="text" class="form-control guide-note-title" name="notes[<?php echo (int)$index; ?>][title]" value="<?php echo htmlspecialchars((string)($item['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
-                                        </div>
-                                        <div class="col-12 <?php echo $modal_align; ?>">
-                                            <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['note_item_txt'], ENT_QUOTES, 'UTF-8'); ?></label>
-                                            <textarea class="form-control guide-note-text" name="notes[<?php echo (int)$index; ?>][text]" rows="2" style="height: auto; padding: 12px 16px;"><?php echo htmlspecialchars((string)($item['text'] ?? ($item['desc'] ?? '')), ENT_QUOTES, 'UTF-8'); ?></textarea>
-                                        </div>
+                        <?php foreach ($modalNotesItems as $index => $item):
+                            if (!is_array($item)) continue;
+                            $nTitle = (string)($item['title'] ?? '');
+                            $nText  = (string)($item['text'] ?? ($item['desc'] ?? ''));
+                        ?>
+                            <div class="p-3 shadow-sm guide-note-row-item" id="note_row_<?php echo (int)$index; ?>" style="background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0 !important;">
+                                <div class="row g-2 mb-3">
+                                    <div class="col-12 <?php echo $modal_align; ?>">
+                                        <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['note_item_ttl'], ENT_QUOTES, 'UTF-8'); ?></label>
+                                        <input type="text" class="form-control guide-note-title" name="notes[<?php echo (int)$index; ?>][title]" value="<?php echo htmlspecialchars($nTitle, ENT_QUOTES, 'UTF-8'); ?>">
                                     </div>
-                                    <div class="text-end">
-                                        <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('note_row_<?php echo (int)$index; ?>')" title="<?php echo htmlspecialchars($mTxt['delete_item'], ENT_QUOTES, 'UTF-8'); ?>"><i class="bi bi-trash"></i></button>
+                                    <div class="col-12 <?php echo $modal_align; ?>">
+                                        <label class="form-label fw-semibold small text-secondary"><?php echo htmlspecialchars($mTxt['note_item_txt'], ENT_QUOTES, 'UTF-8'); ?></label>
+                                        <textarea class="form-control guide-note-text" name="notes[<?php echo (int)$index; ?>][text]" rows="2" style="height: auto; padding: 12px 16px;"><?php echo htmlspecialchars($nText, ENT_QUOTES, 'UTF-8'); ?></textarea>
                                     </div>
                                 </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
+                                <div class="d-flex justify-content-end">
+                                    <button type="button" class="btn-icon-trash" onclick="removeRow('note_row_<?php echo (int)$index; ?>')" title="<?php echo htmlspecialchars($mTxt['delete_item'], ENT_QUOTES, 'UTF-8'); ?>"><i class="bi bi-trash"></i></button>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
 
                     <button type="button" class="btn w-100 mt-3 py-3" id="addGuideNoteBtn" style="background: #ffffff; border: 2px dashed #cbd5e1; color: #2563eb; font-weight: 600; border-radius: 14px; transition: 0.2s;">
@@ -669,8 +675,8 @@ $positions = [
                     <textarea class="form-control guide-note-text" name="notes[${nextIdx}][text]" rows="2" style="height: auto; padding: 12px 16px;"></textarea>
                 </div>
             </div>
-            <div class="text-end">
-                <button type="button" class="btn-icon-trash mx-auto" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(guideModalTxt.delete_item)}">
+            <div class="d-flex justify-content-end">
+                <button type="button" class="btn-icon-trash" onclick="removeRow('${escapeHtml(div.id)}')" title="${escapeHtml(guideModalTxt.delete_item)}">
                     <i class="bi bi-trash"></i>
                 </button>
             </div>`;

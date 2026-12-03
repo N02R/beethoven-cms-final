@@ -208,7 +208,9 @@ if ($sharedHeroPos === '') {
 
 $sharedWhyImgs = is_array($rawGuidePage['shared_why_img'] ?? null)
     ? $rawGuidePage['shared_why_img']
-    : (is_array($guide_data['shared_why_img'] ?? null) ? $guide_data['shared_why_img'] : []);
+    : (is_array($rawGuidePage['shared_items_img'] ?? null)
+        ? $rawGuidePage['shared_items_img']
+        : (is_array($guide_data['shared_why_img'] ?? null) ? $guide_data['shared_why_img'] : []));
 
 $is_admin_active = !empty($is_admin) && $is_admin === true;
 ?>
@@ -319,36 +321,47 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <div class="custom-container">
-      <div class="mb-5">
-        <h2 class="sec-title"><?php echo htmlspecialchars((string)($guide_data['why_title'] ?? $txt['default_why_ttl']), ENT_QUOTES, 'UTF-8'); ?></h2>
-        <p class="main-p"><?php echo htmlspecialchars((string)($guide_data['why_desc'] ?? $txt['default_why_desc']), ENT_QUOTES, 'UTF-8'); ?></p>
+      <?php
+      $why_title = $guide_data['why_title'] ?? $txt['default_why_ttl'];
+      $why_desc  = $guide_data['why_desc'] ?? $txt['default_why_desc'];
+      $rawWhyCards = $guide_data['why_cards'] ?? ($guide_data['why_items'] ?? []);
+      $why_items = is_array($rawWhyCards) ? array_values($rawWhyCards) : [];
+      ?>
+
+      <div class="mb-5 <?php echo ($current_dir === 'rtl') ? 'text-end' : 'text-start'; ?>">
+        <h2 class="sec-title mb-3"><?php echo htmlspecialchars((string)$why_title, ENT_QUOTES, 'UTF-8'); ?></h2>
+        <?php if (!empty($why_desc)): ?>
+          <p class="main-p" style="max-width: 700px;"><?php echo htmlspecialchars((string)$why_desc, ENT_QUOTES, 'UTF-8'); ?></p>
+        <?php endif; ?>
       </div>
+
       <div class="row g-3">
-        <?php
-        $why_cards = $guide_data['why_cards'] ?? [];
-        if (is_array($why_cards) && !empty($why_cards)):
-            foreach ($why_cards as $cIdx => $card):
-                if (!is_array($card)) continue;
-                $rawCardImg = (!empty($card['img']) && is_string($card['img']))
-                    ? trim($card['img'])
-                    : ($sharedWhyImgs[$cIdx] ?? null);
-                $card_img_url = $guideAssetUrl($rawCardImg, 'assets/img/education/edu-services1.png');
-        ?>
-          <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
-            <div class="card choose-card h-100">
-              <div class="card-body">
-                <a href="<?php echo htmlspecialchars($sanitizeHref((string)($card['url'] ?? '#')), ENT_QUOTES, 'UTF-8'); ?>">
-                  <img src="<?php echo htmlspecialchars($card_img_url, ENT_QUOTES, 'UTF-8'); ?>" alt="" />
-                </a>
-                <h5 class="card-title"><?php echo htmlspecialchars((string)($card['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h5>
-                <p class="card-text"><?php echo htmlspecialchars((string)($card['text'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
+        <?php if (!empty($why_items)): ?>
+          <?php foreach ($why_items as $wIdx => $item):
+            if (!is_array($item)) continue;
+            $rawWhyImg  = (!empty($item['img']) && is_string($item['img']))
+                ? trim($item['img'])
+                : ($sharedWhyImgs[$wIdx] ?? null);
+            $item_img   = $guideAssetUrl($rawWhyImg, 'assets/img/education/edu-services1.png');
+            $item_title = (string)($item['title'] ?? '');
+            $item_desc  = (string)($item['text'] ?? ($item['desc'] ?? ''));
+            $item_url   = $sanitizeHref((string)($item['url'] ?? '#'));
+          ?>
+            <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+              <div class="card choose-card h-100">
+                <div class="card-body">
+                  <?php if ($item_img !== ''): ?>
+                    <a href="<?php echo htmlspecialchars($item_url, ENT_QUOTES, 'UTF-8'); ?>">
+                      <img src="<?php echo htmlspecialchars($item_img, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($item_title, ENT_QUOTES, 'UTF-8'); ?>" />
+                    </a>
+                  <?php endif; ?>
+                  <h5 class="card-title"><?php echo htmlspecialchars($item_title, ENT_QUOTES, 'UTF-8'); ?></h5>
+                  <p class="card-text"><?php echo htmlspecialchars($item_desc, ENT_QUOTES, 'UTF-8'); ?></p>
+                </div>
               </div>
             </div>
-          </div>
-        <?php
-            endforeach;
-        else:
-        ?>
+          <?php endforeach; ?>
+        <?php else: ?>
           <div class="col-12 text-center text-muted py-4">
             <p class="mb-0"><?php echo htmlspecialchars($txt['no_items'], ENT_QUOTES, 'UTF-8'); ?></p>
           </div>
@@ -357,7 +370,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     </div>
   </div>
 </section>
-<!-- why study end -->
+<!-- ================= WHY STUDY SECTION END ================= -->
 
 <!-- ================= TIMELINE SECTION START ================= -->
 <section class="timeline-section py-5 editable-wrapper" dir="<?php echo htmlspecialchars($current_dir, ENT_QUOTES, 'UTF-8'); ?>">

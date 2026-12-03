@@ -212,6 +212,12 @@ $sharedWhyImgs = is_array($rawGuidePage['shared_why_img'] ?? null)
         ? $rawGuidePage['shared_items_img']
         : (is_array($guide_data['shared_why_img'] ?? null) ? $guide_data['shared_why_img'] : []));
 
+$sharedStepImgs = is_array($rawGuidePage['shared_steps_img'] ?? null)
+    ? $rawGuidePage['shared_steps_img']
+    : (is_array($rawGuidePage['shared_items_img'] ?? null)
+        ? $rawGuidePage['shared_items_img']
+        : (is_array($guide_data['shared_steps_img'] ?? null) ? $guide_data['shared_steps_img'] : []));
+
 $is_admin_active = !empty($is_admin) && $is_admin === true;
 ?>
 
@@ -382,72 +388,86 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     <?php endif; ?>
 
     <div class="custom-container">
-      <div class="mb-5">
-        <h2 class="sec-title"><?php echo htmlspecialchars((string)($guide_data['timeline_title'] ?? $txt['default_tl_ttl']), ENT_QUOTES, 'UTF-8'); ?></h2>
-        <p class="main-p"><?php echo htmlspecialchars((string)($guide_data['timeline_desc'] ?? $txt['default_tl_desc']), ENT_QUOTES, 'UTF-8'); ?></p>
+      <?php
+      $timeline_title = $guide_data['timeline_title'] ?? $txt['default_tl_ttl'];
+      $timeline_desc  = $guide_data['timeline_desc'] ?? $txt['default_tl_desc'];
+      $rawSteps       = $guide_data['timeline_steps'] ?? ($guide_data['steps'] ?? ($guide_data['items'] ?? []));
+      $steps_items    = is_array($rawSteps) ? array_values($rawSteps) : [];
+      ?>
+
+      <div class="mb-5 <?php echo ($current_dir === 'rtl') ? 'text-end' : 'text-start'; ?>">
+        <h2 class="sec-title mb-3"><?php echo htmlspecialchars((string)$timeline_title, ENT_QUOTES, 'UTF-8'); ?></h2>
+        <?php if (!empty($timeline_desc)): ?>
+          <p class="main-p" style="max-width: 700px;"><?php echo htmlspecialchars((string)$timeline_desc, ENT_QUOTES, 'UTF-8'); ?></p>
+        <?php endif; ?>
       </div>
 
-      <?php
-      $steps = $guide_data['timeline_steps'] ?? [];
-      if (is_array($steps) && !empty($steps)):
-          $line_base_url   = $guideAssetUrl('assets/img/vector/Vector.png', 'assets/img/vector/Vector.png');
-          $line_active_url = $guideAssetUrl('assets/img/vector/Vector-1.png', 'assets/img/vector/Vector-1.png');
-      ?>
-        <!-- Desktop Map Timeline -->
-        <div class="map-container d-none d-lg-block">
+      <?php if (!empty($steps_items)): ?>
+        <?php
+        $dots = ['bg-blue', 'bg-green', 'bg-yellow', 'bg-orange', 'bg-orange', 'bg-red'];
+        $preparedSteps = [];
+        foreach ($steps_items as $idx => $step) {
+            if (!is_array($step)) continue;
+            $stepIndex = (int)$idx + 1;
+            $defaultIcon = 'assets/img/vector/Grouptime' . $stepIndex . '.png';
+            $stepImgCandidate = $step['icon'] ?? ($step['img'] ?? null);
+            $rawStepImg  = (is_string($stepImgCandidate) && trim($stepImgCandidate) !== '')
+                ? trim($stepImgCandidate)
+                : ($sharedStepImgs[$idx] ?? null);
+            $rawNumImg   = (isset($step['num_img']) && is_string($step['num_img']) && trim($step['num_img']) !== '')
+                ? trim($step['num_img'])
+                : null;
+            $preparedSteps[] = [
+                'num'            => sprintf('%02d', $stepIndex),
+                'dot_class'      => $dots[(int)$idx % count($dots)],
+                'icon_path'      => $guideAssetUrl($rawStepImg, $defaultIcon),
+                'group_num_img'  => $guideAssetUrl($rawNumImg, 'assets/img/vector/Group' . $stepIndex . '.png'),
+                'step_num_class' => 'step-' . $stepIndex,
+                'title'          => (string)($step['title'] ?? ''),
+                'subtitle'       => (string)($step['subtitle'] ?? ''),
+                'desc'           => (string)($step['desc'] ?? ''),
+            ];
+        }
+
+        $renderTimelineSteps = static function (array $items): void {
+            foreach ($items as $pStep):
+        ?>
+              <div class="step-wrapper <?php echo htmlspecialchars($pStep['step_num_class'], ENT_QUOTES, 'UTF-8'); ?>">
+                <img src="<?php echo htmlspecialchars($pStep['group_num_img'], ENT_QUOTES, 'UTF-8'); ?>" class="step-img-num" alt="<?php echo htmlspecialchars($pStep['num'], ENT_QUOTES, 'UTF-8'); ?>">
+                <div class="icon-main">
+                  <img src="<?php echo htmlspecialchars($pStep['icon_path'], ENT_QUOTES, 'UTF-8'); ?>" alt="">
+                </div>
+                <div class="info-content">
+                  <h3><?php echo htmlspecialchars($pStep['title'], ENT_QUOTES, 'UTF-8'); ?></h3>
+                  <span class="dot <?php echo htmlspecialchars($pStep['dot_class'], ENT_QUOTES, 'UTF-8'); ?>"></span>
+                  <h4><?php echo htmlspecialchars($pStep['subtitle'], ENT_QUOTES, 'UTF-8'); ?></h4>
+                  <p><?php echo htmlspecialchars($pStep['desc'], ENT_QUOTES, 'UTF-8'); ?></p>
+                </div>
+              </div>
+        <?php
+            endforeach;
+        };
+
+        $line_base_url   = $guideAssetUrl('assets/img/vector/Vector.png', 'assets/img/vector/Vector.png');
+        $line_active_url = $guideAssetUrl('assets/img/vector/Vector-1.png', 'assets/img/vector/Vector-1.png');
+        ?>
+
+        <!-- عرض الديسكتوب (أفقي) -->
+        <div class="map-container desktop-timeline d-none d-lg-block">
           <div class="map-box">
             <img src="<?php echo htmlspecialchars($line_base_url, ENT_QUOTES, 'UTF-8'); ?>" alt="base" class="line-base">
             <img src="<?php echo htmlspecialchars($line_active_url, ENT_QUOTES, 'UTF-8'); ?>" alt="active" class="line-active">
-
-            <?php
-            foreach ($steps as $index => $step):
-                if (!is_array($step)) continue;
-                $num = str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT);
-                $num_img_url  = $guideAssetUrl($step['num_img'] ?? null, 'assets/img/vector/Group' . ($index + 1) . '.png');
-                $icon_img_url = $guideAssetUrl($step['icon'] ?? null, 'assets/img/vector/Grouptime' . ($index + 1) . '.png');
-            ?>
-              <div class="step-wrapper step-<?php echo (int)($index + 1); ?>">
-                <div class="step-img-num">
-                  <img src="<?php echo htmlspecialchars($num_img_url, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($num, ENT_QUOTES, 'UTF-8'); ?>">
-                </div>
-                <div class="icon-main">
-                  <img src="<?php echo htmlspecialchars($icon_img_url, ENT_QUOTES, 'UTF-8'); ?>" alt="" />
-                </div>
-                <div class="info-content">
-                  <h3><?php echo htmlspecialchars((string)($step['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h3>
-                  <span class="dot <?php echo htmlspecialchars((string)($step['dot_class'] ?? 'bg-blue'), ENT_QUOTES, 'UTF-8'); ?>"></span>
-                  <h4><?php echo htmlspecialchars((string)($step['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h4>
-                  <p><?php echo htmlspecialchars((string)($step['desc'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
-                </div>
-              </div>
-            <?php endforeach; ?>
+            <?php $renderTimelineSteps($preparedSteps); ?>
           </div>
         </div>
 
-        <!-- Mobile Timeline -->
-        <div class="mobile-timeline d-lg-none">
-          <?php
-          foreach ($steps as $index => $step):
-              if (!is_array($step)) continue;
-              $num = str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT);
-              $icon_img_url = $guideAssetUrl($step['icon'] ?? null, 'assets/img/vector/Grouptime' . ($index + 1) . '.png');
-          ?>
-            <div class="m-step">
-              <div class="m-number-box">
-                <span class="m-num"><?php echo htmlspecialchars($num, ENT_QUOTES, 'UTF-8'); ?></span>
-              </div>
-              <div class="m-content">
-                <div class="m-header">
-                  <div class="m-icon">
-                    <img src="<?php echo htmlspecialchars($icon_img_url, ENT_QUOTES, 'UTF-8'); ?>" alt="" />
-                  </div>
-                  <h3><?php echo htmlspecialchars((string)($step['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h3>
-                </div>
-                <h4><?php echo htmlspecialchars((string)($step['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h4>
-                <p><?php echo htmlspecialchars((string)($step['desc'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
-              </div>
-            </div>
-          <?php endforeach; ?>
+        <!-- عرض الموبايل (الفيكتور واقف عمودياً من الأعلى للأسفل وقممه/قيعانه يميناً ويساراً) -->
+        <div class="map-container mobile-timeline d-lg-none">
+          <div class="map-box">
+            <img src="<?php echo htmlspecialchars($line_base_url, ENT_QUOTES, 'UTF-8'); ?>" alt="base" class="line-base">
+            <img src="<?php echo htmlspecialchars($line_active_url, ENT_QUOTES, 'UTF-8'); ?>" alt="active" class="line-active">
+            <?php $renderTimelineSteps($preparedSteps); ?>
+          </div>
         </div>
       <?php else: ?>
         <div class="text-center text-muted py-4">
@@ -457,7 +477,7 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
     </div>
   </div>
 </section>
-<!-- time line end -->
+<!-- ================= TIMELINE SECTION END ================= -->
 
 <?php
 $guide_modals_file = __DIR__ . '/includes/admin_guide_blog1_modals.php';

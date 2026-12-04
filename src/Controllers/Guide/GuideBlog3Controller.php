@@ -105,7 +105,7 @@ class GuideBlog3Controller
 
         $currentSettings = $data;
         $path_prefix     = '/';
-        $page_css        = ['/assets/css/education.css', '/assets/css/edu-services.css'];
+        $page_css        = ['/assets/css/education.css', '/assets/css/edu-services.css','/assets/css/responsive-education.css'];
 
         // 6. عرض الهيدر، صفحة المقال الثالث، والفوتر بالترتيب القياسي
         $viewsRoot = __DIR__ . '/../../Views';

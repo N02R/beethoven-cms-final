@@ -83,20 +83,6 @@ $guideAssetUrl = static function (?string $primary, ?string $fallback = null) us
     return $normalizeAssetUrl($resolved);
 };
 
-$sanitizeHref = static function (string $rawUrl): string {
-    $clean = trim($rawUrl);
-    if ($clean === '' || $clean === '#') {
-        return '#';
-    }
-    if (preg_match('/^(javascript|data|vbscript|file):/i', $clean)) {
-        return '#';
-    }
-    if (!preg_match('/^(https?:\/\/|\/|#)/i', $clean)) {
-        return '#';
-    }
-    return $clean;
-};
-
 $sanitizeSubHtml = static function (string $html): string {
     $cleaned = preg_replace('/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? $html;
     $cleaned = preg_replace_callback(

@@ -627,19 +627,38 @@ section.popular .call button:hover {
   margin-bottom: 1.5rem;
 }
 
-/* روابط العمود الثاني */
-.footer-section .quick-link {
+/* روابط العمود الثاني (شبكة صفين متوافقة مع RTL و LTR) */
+.footer-section .quick-link,
+.quick-link {
   display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
+  flex-wrap: wrap;
+  gap: 0.75rem 0;
 }
 
-.footer-section .quick-link a {
-  color: var(--footer-text);
+.footer-section .quick-link a,
+.quick-link a {
+  width: 50%;
+  font-size: 16px;
+  line-height: 27px;
   text-decoration: none;
-  font-size: 15px;
-  line-height: 1.5;
+  color: rgba(79, 79, 79, 1);
+  position: relative;
+  padding-inline-start: 24px;
+  padding-inline-end: 0.5rem;
   transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.footer-section .quick-link a::before,
+.quick-link a::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 7px;
+  width: 14px;
+  height: 14px;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="%2366aeee"><rect x="7" y="0" width="7" height="7" transform="rotate(45 7 0)"/></svg>');
+  background-repeat: no-repeat;
+  background-size: contain;
 }
 
 .footer-section .quick-link a:hover {
@@ -743,40 +762,13 @@ section.popular .call button:hover {
     text-align: center;
   }
 
+  .footer-section .quick-link {
+    justify-content: center;
+  }
+
   .footer-section .contact-link a {
     justify-content: center;
   }
-}
-
-.quick-link {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .75rem 0;
-}
-
-.quick-link a {
-  width: 50%;
-  font-size: 16px;
-  line-height: 27px;
-  text-decoration: none;
-  color: rgba(79, 79, 79, 1);
-  position: relative;
-  /* استخدام الخصائص المنطقية (Logical Properties) لكي تتكيف تلقائياً مع الـ RTL و LTR */
-  padding-inline-start: 24px;
-  padding-inline-end: 0;
-}
-
-.quick-link a::before {
-  content: "";
-  position: absolute;
-  /* تتوافق تلقائياً مع الجهة الصحيحة بناءً على اتجاه الموقع */
-  inset-inline-start: 0; 
-  top: 7px;
-  width: 14px;
-  height: 14px;
-  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="%2366aeee"><rect x="7" y="0" width="7" height="7" transform="rotate(45 7 0)"/></svg>');
-  background-repeat: no-repeat;
-  background-size: contain;
 }
 
 .contact-link {

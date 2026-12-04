@@ -109,16 +109,28 @@ class GuideBlog1SettingsService
                     break;
 
                 case 'notes':
-                    $pageData['notes_title'] = trim((string)($_POST['notes_title'] ?? ($pageData['notes_title'] ?? '')));
-                    $notesInput = is_array($_POST['notes'] ?? null) ? $_POST['notes'] : [];
+                    $notesTitle = trim((string)($_POST['notes_title'] ?? ($_POST['services_advice_title'] ?? ($pageData['notes_title'] ?? ($pageData['services_advice_title'] ?? '')))));
+                    $pageData['notes_title'] = $notesTitle;
+                    $pageData['services_advice_title'] = $notesTitle;
+
+                    $notesInput = is_array($_POST['notes'] ?? null)
+                        ? $_POST['notes']
+                        : (is_array($_POST['services_advice_points'] ?? null) ? $_POST['services_advice_points'] : []);
                     $sanitizedNotes = [];
 
                     foreach ($notesInput as $note) {
+                        if (is_string($note)) {
+                            $trimmed = trim($note);
+                            if ($trimmed !== '') {
+                                $sanitizedNotes[] = ['title' => $trimmed, 'text' => ''];
+                            }
+                            continue;
+                        }
                         if (!is_array($note)) {
                             continue;
                         }
                         $titleVal = trim((string)($note['title'] ?? ''));
-                        $textVal = trim((string)($note['text'] ?? ''));
+                        $textVal = trim((string)($note['text'] ?? ($note['desc'] ?? '')));
                         $subItems = [];
 
                         if (!empty($note['sub_items']) && is_array($note['sub_items'])) {
@@ -141,16 +153,43 @@ class GuideBlog1SettingsService
                     }
 
                     $pageData['notes_items'] = $sanitizedNotes;
+                    $pageData['services_advice_points'] = $sanitizedNotes;
                     $allLangs[$targetLang] = $pageData;
                     break;
 
                 case 'services':
-                    $pageData['services_advice_title'] = trim((string)($_POST['services_advice_title'] ?? ($pageData['services_advice_title'] ?? '')));
-                    $servicesInput = is_array($_POST['services_advice_points'] ?? null) ? $_POST['services_advice_points'] : [];
-                    $pageData['services_advice_points'] = array_values(array_filter(
-                        array_map(static fn($point): string => trim((string)$point), $servicesInput),
-                        static fn(string $val): bool => $val !== ''
-                    ));
+                    $servicesTitle = trim((string)($_POST['services_advice_title'] ?? ($_POST['notes_title'] ?? ($pageData['services_advice_title'] ?? ($pageData['notes_title'] ?? '')))));
+                    $pageData['services_advice_title'] = $servicesTitle;
+                    $pageData['notes_title'] = $servicesTitle;
+
+                    $servicesInput = is_array($_POST['services_advice_points'] ?? null)
+                        ? $_POST['services_advice_points']
+                        : (is_array($_POST['notes'] ?? null) ? $_POST['notes'] : []);
+                    $sanitizedServices = [];
+
+                    foreach ($servicesInput as $point) {
+                        if (is_string($point)) {
+                            $trimmed = trim($point);
+                            if ($trimmed !== '') {
+                                $sanitizedServices[] = ['title' => $trimmed, 'text' => ''];
+                            }
+                            continue;
+                        }
+                        if (!is_array($point)) {
+                            continue;
+                        }
+                        $titleVal = trim((string)($point['title'] ?? ''));
+                        $textVal = trim((string)($point['text'] ?? ($point['desc'] ?? '')));
+                        if ($titleVal !== '' || $textVal !== '') {
+                            $sanitizedServices[] = [
+                                'title' => $titleVal,
+                                'text'  => $textVal,
+                            ];
+                        }
+                    }
+
+                    $pageData['services_advice_points'] = $sanitizedServices;
+                    $pageData['notes_items'] = $sanitizedServices;
                     $allLangs[$targetLang] = $pageData;
                     break;
 

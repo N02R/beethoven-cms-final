@@ -103,6 +103,20 @@
 [dir="ltr"] .study .card-text {
     text-align: left;
 }
+/* ضبط حجم أيقونات بطاقات Why Study داخل قسم study */
+.study .choose-card .card-body a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.study .choose-card .card-body img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    display: block;
+}
+
 /* why study style end */
 
 /* ================= TIMELINE CONTROLS & STYLES ================= */

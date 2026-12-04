@@ -371,8 +371,13 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
               <div class="card choose-card h-100">
                 <div class="card-body">
                   <?php if (!empty($item_img)): ?>
-                    <a href="#">
-                      <img src="<?php echo htmlspecialchars($item_img, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars((string)$item_title, ENT_QUOTES, 'UTF-8'); ?>" />
+                    <a href="#" class="d-inline-block mb-3">
+                      <img
+                        src="<?php echo htmlspecialchars($item_img, ENT_QUOTES, 'UTF-8'); ?>"
+                        alt="<?php echo htmlspecialchars((string)$item_title, ENT_QUOTES, 'UTF-8'); ?>"
+                        class="choose-card-icon"
+                        style="width: 56px; height: 56px; object-fit: contain;"
+                      />
                     </a>
                   <?php endif; ?>
                   <h5 class="card-title"><?php echo htmlspecialchars((string)$item_title, ENT_QUOTES, 'UTF-8'); ?></h5>

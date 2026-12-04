@@ -53,9 +53,13 @@ class GuideBlog1SettingsService
 
         try {
             $allLangs = $this->fetchPageData($pdo, $pageKey, $currentSettings);
-            $pageData = (isset($allLangs[$targetLang]) && is_array($allLangs[$targetLang]))
-                ? $allLangs[$targetLang]
-                : [];
+            foreach (self::SUPPORTED_LANGS as $langCode) {
+                if (!isset($allLangs[$langCode]) || !is_array($allLangs[$langCode])) {
+                    $allLangs[$langCode] = [];
+                }
+            }
+
+            $pageData = $allLangs[$targetLang];
 
             $unifiedHeroImg = null;
             $unifiedHeroPos = null;
@@ -64,10 +68,15 @@ class GuideBlog1SettingsService
                 ? $allLangs['shared_why_img']
                 : [];
 
+            $sharedStepImgs = is_array($allLangs['shared_steps_img'] ?? null)
+                ? $allLangs['shared_steps_img']
+                : [];
+
             switch ($section) {
                 case 'breadcrumb':
                     $pageData['page_breadcrumb'] = trim((string)($_POST['page_breadcrumb'] ?? ($pageData['page_breadcrumb'] ?? '')));
                     $pageData['page_breadcrumb_url'] = $this->sanitizeLinkUrl((string)($_POST['page_breadcrumb_url'] ?? ($pageData['page_breadcrumb_url'] ?? '#')));
+                    $allLangs[$targetLang] = $pageData;
                     break;
 
                 case 'hero':
@@ -85,13 +94,18 @@ class GuideBlog1SettingsService
 
                     $pageData['hero_img'] = $heroImg;
                     $pageData['hero_position'] = $postedPos;
+                    $allLangs[$targetLang] = $pageData;
+
                     $unifiedHeroImg = $heroImg;
                     $unifiedHeroPos = $postedPos;
+                    $this->syncPageHeroAcrossLangs($allLangs, $unifiedHeroImg, $unifiedHeroPos);
+                    $this->queueOrphanedPageHeroForDeletion($allLangs);
                     break;
 
                 case 'main':
                     $pageData['main_title'] = trim((string)($_POST['main_title'] ?? ($pageData['main_title'] ?? '')));
                     $pageData['main_desc'] = trim((string)($_POST['main_desc'] ?? ($pageData['main_desc'] ?? '')));
+                    $allLangs[$targetLang] = $pageData;
                     break;
 
                 case 'notes':
@@ -127,6 +141,7 @@ class GuideBlog1SettingsService
                     }
 
                     $pageData['notes_items'] = $sanitizedNotes;
+                    $allLangs[$targetLang] = $pageData;
                     break;
 
                 case 'services':
@@ -136,6 +151,7 @@ class GuideBlog1SettingsService
                         array_map(static fn($point): string => trim((string)$point), $servicesInput),
                         static fn(string $val): bool => $val !== ''
                     ));
+                    $allLangs[$targetLang] = $pageData;
                     break;
 
                 case 'why':
@@ -145,19 +161,23 @@ class GuideBlog1SettingsService
                     $whyCardsInput = is_array($_POST['why_cards'] ?? null) ? array_values($_POST['why_cards']) : [];
                     $existingCards = is_array($pageData['why_cards'] ?? null) ? array_values($pageData['why_cards']) : [];
                     $sanitizedCards = [];
+                    $updatedSharedWhyImgs = [];
 
                     foreach ($whyCardsInput as $index => $card) {
                         if (!is_array($card)) {
                             continue;
                         }
-                        $dbCardImg = $this->normalizeUploadPath((string)($existingCards[$index]['img'] ?? ($sharedWhyImgs[$index] ?? 'assets/img/education/edu-services1.png')));
+                        $dbCardImg = $this->normalizeUploadPath((string)(
+                            $existingCards[$index]['img']
+                            ?? ($sharedWhyImgs[$index] ?? 'assets/img/education/edu-services1.png')
+                        ));
                         $submittedOldImg = $this->normalizeUploadPath((string)($card['old_img'] ?? ($card['img'] ?? $dbCardImg)));
                         $cardImg = $this->handleImageField('why_img_' . $index, $submittedOldImg, $dbCardImg);
                         if ($cardImg === '') {
                             $cardImg = 'assets/img/education/edu-services1.png';
                         }
 
-                        $sharedWhyImgs[$index] = $cardImg;
+                        $updatedSharedWhyImgs[$index] = $cardImg;
 
                         $cardItem = [
                             'title' => trim((string)($card['title'] ?? '')),
@@ -171,7 +191,11 @@ class GuideBlog1SettingsService
                     }
 
                     $pageData['why_cards'] = $sanitizedCards;
-                    $allLangs['shared_why_img'] = array_values($sharedWhyImgs);
+                    $allLangs[$targetLang] = $pageData;
+                    $allLangs['shared_why_img'] = $updatedSharedWhyImgs;
+
+                    $this->syncSharedWhyImagesAcrossLangs($allLangs, $updatedSharedWhyImgs, $targetLang);
+                    $this->filterRetainedFilesFromDeletion($allLangs);
                     break;
 
                 case 'timeline':
@@ -181,6 +205,7 @@ class GuideBlog1SettingsService
                     $stepsInput = is_array($_POST['timeline'] ?? null) ? array_values($_POST['timeline']) : [];
                     $existingSteps = is_array($pageData['timeline_steps'] ?? null) ? array_values($pageData['timeline_steps']) : [];
                     $sanitizedSteps = [];
+                    $updatedSharedStepImgs = [];
 
                     foreach ($stepsInput as $index => $step) {
                         if (!is_array($step)) {
@@ -188,12 +213,17 @@ class GuideBlog1SettingsService
                         }
                         $stepNum = (int)$index + 1;
                         $defaultIcon = 'assets/img/vector/Grouptime' . $stepNum . '.png';
-                        $dbStepIcon = $this->normalizeUploadPath((string)($existingSteps[$index]['icon'] ?? $defaultIcon));
+                        $dbStepIcon = $this->normalizeUploadPath((string)(
+                            $existingSteps[$index]['icon']
+                            ?? ($sharedStepImgs[$index] ?? $defaultIcon)
+                        ));
                         $submittedOldIcon = $this->normalizeUploadPath((string)($step['old_icon'] ?? ($step['icon'] ?? $dbStepIcon)));
                         $stepIcon = $this->handleImageField('timeline_icon_' . $index, $submittedOldIcon, $dbStepIcon);
                         if ($stepIcon === '') {
                             $stepIcon = $defaultIcon;
                         }
+
+                        $updatedSharedStepImgs[$index] = $stepIcon;
 
                         $dotClass = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($step['dot_class'] ?? ($existingSteps[$index]['dot_class'] ?? 'bg-blue')));
                         $stepItem = [
@@ -213,17 +243,15 @@ class GuideBlog1SettingsService
                     }
 
                     $pageData['timeline_steps'] = $sanitizedSteps;
+                    $allLangs[$targetLang] = $pageData;
+                    $allLangs['shared_steps_img'] = $updatedSharedStepImgs;
+
+                    $this->syncSharedStepImagesAcrossLangs($allLangs, $updatedSharedStepImgs, $targetLang);
+                    $this->filterRetainedFilesFromDeletion($allLangs);
                     break;
 
                 default:
                     return false;
-            }
-
-            $allLangs[$targetLang] = $pageData;
-
-            if ($section === 'hero' && is_string($unifiedHeroImg) && $unifiedHeroImg !== '') {
-                $this->syncPageHeroAcrossLangs($allLangs, $unifiedHeroImg, $unifiedHeroPos);
-                $this->queueOrphanedPageHeroForDeletion($allLangs);
             }
 
             $this->savePageData($pdo, $pageKey, $allLangs);
@@ -234,6 +262,101 @@ class GuideBlog1SettingsService
             error_log('GuideBlog1SettingsService Error: ' . $e->getMessage());
             throw $e;
         }
+    }
+
+    private function syncSharedWhyImagesAcrossLangs(array &$allLangs, array $sharedWhyImgs, string $sourceLang): void
+    {
+        foreach (self::SUPPORTED_LANGS as $langCode) {
+            if ($langCode === $sourceLang) {
+                continue;
+            }
+            if (!isset($allLangs[$langCode]) || !is_array($allLangs[$langCode])) {
+                $allLangs[$langCode] = [];
+            }
+            $branchCards = is_array($allLangs[$langCode]['why_cards'] ?? null)
+                ? array_values($allLangs[$langCode]['why_cards'])
+                : [];
+
+            foreach ($sharedWhyImgs as $idx => $imgPath) {
+                if (!isset($branchCards[$idx]) || !is_array($branchCards[$idx])) {
+                    $branchCards[$idx] = [
+                        'title' => '',
+                        'text'  => '',
+                        'img'   => $imgPath,
+                    ];
+                } else {
+                    $branchCards[$idx]['img'] = $imgPath;
+                }
+            }
+
+            if (!empty($sharedWhyImgs) && count($branchCards) > count($sharedWhyImgs)) {
+                $branchCards = array_slice($branchCards, 0, count($sharedWhyImgs));
+            }
+
+            $allLangs[$langCode]['why_cards'] = $branchCards;
+        }
+    }
+
+    private function syncSharedStepImagesAcrossLangs(array &$allLangs, array $sharedStepImgs, string $sourceLang): void
+    {
+        foreach (self::SUPPORTED_LANGS as $langCode) {
+            if ($langCode === $sourceLang) {
+                continue;
+            }
+            if (!isset($allLangs[$langCode]) || !is_array($allLangs[$langCode])) {
+                $allLangs[$langCode] = [];
+            }
+            $branchSteps = is_array($allLangs[$langCode]['timeline_steps'] ?? null)
+                ? array_values($allLangs[$langCode]['timeline_steps'])
+                : [];
+
+            foreach ($sharedStepImgs as $idx => $iconPath) {
+                if (!isset($branchSteps[$idx]) || !is_array($branchSteps[$idx])) {
+                    $stepNum = (int)$idx + 1;
+                    $branchSteps[$idx] = [
+                        'title'     => '',
+                        'subtitle'  => '',
+                        'desc'      => '',
+                        'icon'      => $iconPath,
+                        'dot_class' => 'bg-blue',
+                        'num_img'   => 'assets/img/vector/Group' . $stepNum . '.png',
+                    ];
+                } else {
+                    $branchSteps[$idx]['icon'] = $iconPath;
+                }
+            }
+
+            if (!empty($sharedStepImgs) && count($branchSteps) > count($sharedStepImgs)) {
+                $branchSteps = array_slice($branchSteps, 0, count($sharedStepImgs));
+            }
+
+            $allLangs[$langCode]['timeline_steps'] = $branchSteps;
+        }
+    }
+
+    private function filterRetainedFilesFromDeletion(array $allLangs): void
+    {
+        $retained = [];
+        $walker = static function (mixed $node) use (&$walker, &$retained): void {
+            if (is_string($node)) {
+                $clean = ltrim(trim($node), '/');
+                if ($clean !== '') {
+                    $retained[$clean] = true;
+                }
+                return;
+            }
+            if (is_array($node)) {
+                foreach ($node as $v) {
+                    $walker($v);
+                }
+            }
+        };
+        $walker($allLangs);
+
+        $this->filesToDelete = array_values(array_filter(
+            array_unique($this->filesToDelete),
+            static fn(string $path): bool => !isset($retained[ltrim($path, '/')])
+        ));
     }
 
     private function fetchPageData(PDO $pdo, string $pageKey, array $currentSettings): array
@@ -342,25 +465,7 @@ class GuideBlog1SettingsService
 
     private function queueOrphanedPageHeroForDeletion(array $allLangs): void
     {
-        $retained = [];
-        foreach (['shared_hero_img', 'shared_img', 'hero_img'] as $rootKey) {
-            $cleanRoot = ltrim((string)($allLangs[$rootKey] ?? ''), '/');
-            if ($cleanRoot !== '') {
-                $retained[$cleanRoot] = true;
-            }
-        }
-
-        foreach (self::SUPPORTED_LANGS as $langCode) {
-            $cleanLang = ltrim((string)($allLangs[$langCode]['hero_img'] ?? ''), '/');
-            if ($cleanLang !== '') {
-                $retained[$cleanLang] = true;
-            }
-        }
-
-        $this->filesToDelete = array_values(array_filter(
-            array_unique($this->filesToDelete),
-            static fn(string $path): bool => !isset($retained[ltrim($path, '/')])
-        ));
+        $this->filterRetainedFilesFromDeletion($allLangs);
     }
 
     private function flushDeletedFiles(): void
@@ -393,7 +498,7 @@ class GuideBlog1SettingsService
             return hash_equals($sessionToken, $requestToken);
         }
 
-        return true;
+        return false;
     }
 
     private function resolveTargetLang(array $postKeys): string

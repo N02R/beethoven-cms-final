@@ -13,7 +13,7 @@ class GuideBlogOneModel
     private const PAGE_KEYS = ['guide_blog1', 'guide_blog1_page'];
 
     /**
-     * جلب وتجهيز بيانات المقال الأول في الدليل مترجمة ومجهزة بالكامل على منطق EducationModel.
+     * جلب وتجهيز بيانات المقال الأول في الدليل مترجمة ومجهزة بالكامل مع توحيد الصور عبر جميع اللغات.
      */
     public static function getGuideData(?string $lang = null): array
     {
@@ -43,73 +43,69 @@ class GuideBlogOneModel
         ];
         $fallbackLabels = $defaultsByLang[$activeLang];
 
-        $settings = (class_exists(SiteModel::class) && method_exists(SiteModel::class, 'getSettings'))
-            ? (SiteModel::getSettings() ?? [])
-            : [];
+        $decodedRoot = self::loadRawPayload();
+        $normalizedRoot = self::normalizeStructure($decodedRoot);
 
-        $getRawDecoded = static function () use ($settings): array {
-            if (is_array($settings)) {
-                foreach (self::SETTING_KEYS as $key) {
-                    if (!array_key_exists($key, $settings)) {
-                        continue;
-                    }
-                    $decoded = self::decodePayload($settings[$key]);
-                    if (!empty($decoded)) {
-                        return $decoded;
-                    }
-                }
+        $langSection = [];
+        foreach ($fallbackOrder as $code) {
+            if (isset($normalizedRoot[$code]) && is_array($normalizedRoot[$code])) {
+                $langSection = $normalizedRoot[$code];
+                break;
             }
-            return self::fetchFromPagesTable();
-        };
+        }
+        if (empty($langSection) && !empty($normalizedRoot)) {
+            $langSection = $normalizedRoot;
+        }
 
-        $decodedRoot = $getRawDecoded();
-
-        $getLangData = static function (array $default = []) use ($decodedRoot, $fallbackOrder): array {
-            if (empty($decodedRoot)) {
-                return $default;
-            }
-            foreach ($fallbackOrder as $code) {
-                if (isset($decodedRoot[$code]) && is_array($decodedRoot[$code])) {
-                    return $decodedRoot[$code];
-                }
-            }
-            return $decodedRoot;
-        };
-
-        $langSection = $getLangData([]);
-
-        $sharedHeroImg = trim((string)(
-            $decodedRoot['shared_hero_img']
-            ?? ($decodedRoot['hero_img']
-                ?? ($langSection['hero_img'] ?? 'assets/img/home/image(0).jpg'))
-        ));
+        // 1. توحيد صورة الغلاف وموضعها عبر جميع اللغات
+        $sharedHeroImg = self::resolveSharedHeroImg($normalizedRoot, $fallbackOrder);
         if ($sharedHeroImg === '') {
             $sharedHeroImg = 'assets/img/home/image(0).jpg';
         }
 
-        $sharedHeroPos = trim((string)(
-            $decodedRoot['shared_hero_position']
-            ?? ($decodedRoot['hero_position']
-                ?? ($langSection['hero_position'] ?? 'center center'))
-        ));
+        $sharedHeroPos = self::resolveSharedHeroPos($normalizedRoot, $fallbackOrder);
         if ($sharedHeroPos === '') {
             $sharedHeroPos = 'center center';
         }
 
-        $sharedWhyImgs = is_array($decodedRoot['shared_why_img'] ?? null)
-            ? array_values($decodedRoot['shared_why_img'])
-            : (is_array($langSection['shared_why_img'] ?? null) ? array_values($langSection['shared_why_img']) : []);
+        // 2. توحيد صور بطاقات "لماذا الدراسة" عبر جميع اللغات
+        $sharedWhyImgs = self::resolveSharedIndexedAssets(
+            $normalizedRoot,
+            'shared_why_img',
+            ['why_cards', 'why_items'],
+            'img',
+            $fallbackOrder
+        );
 
-        $whyCards = is_array($langSection['why_cards'] ?? null) ? array_values($langSection['why_cards']) : [];
-        foreach ($whyCards as $idx => &$card) {
-            if (!is_array($card)) {
-                continue;
-            }
-            if (empty($card['img']) && isset($sharedWhyImgs[$idx]) && is_string($sharedWhyImgs[$idx]) && $sharedWhyImgs[$idx] !== '') {
-                $card['img'] = $sharedWhyImgs[$idx];
+        $whyCards = is_array($langSection['why_cards'] ?? null)
+            ? array_values($langSection['why_cards'])
+            : (is_array($langSection['why_items'] ?? null) ? array_values($langSection['why_items']) : []);
+
+        $maxWhyCount = max(count($whyCards), count($sharedWhyImgs));
+        if (empty($whyCards) && !empty($sharedWhyImgs)) {
+            foreach ($sharedWhyImgs as $idx => $sImg) {
+                $whyCards[$idx] = ['title' => '', 'text' => '', 'img' => $sImg];
             }
         }
-        unset($card);
+
+        for ($idx = 0; $idx < $maxWhyCount; $idx++) {
+            if (!isset($whyCards[$idx]) || !is_array($whyCards[$idx])) {
+                $whyCards[$idx] = [];
+            }
+            $unifiedImg = trim((string)($sharedWhyImgs[$idx] ?? ($whyCards[$idx]['img'] ?? '')));
+            if ($unifiedImg !== '') {
+                $whyCards[$idx]['img'] = $unifiedImg;
+            }
+        }
+
+        // 3. توحيد أيقونات خطوات الرحلة عبر جميع اللغات
+        $sharedStepImgs = self::resolveSharedIndexedAssets(
+            $normalizedRoot,
+            'shared_steps_img',
+            ['timeline_steps', 'timeline', 'steps'],
+            'icon',
+            $fallbackOrder
+        );
 
         $timelineSteps = is_array($langSection['timeline_steps'] ?? null)
             ? array_values($langSection['timeline_steps'])
@@ -120,9 +116,11 @@ class GuideBlogOneModel
                 continue;
             }
             $stepNum = (int)$idx + 1;
-            if (empty($step['icon'])) {
-                $step['icon'] = 'assets/img/vector/Grouptime' . $stepNum . '.png';
-            }
+            $unifiedStepIcon = trim((string)($sharedStepImgs[$idx] ?? ($step['icon'] ?? '')));
+            $step['icon'] = $unifiedStepIcon !== ''
+                ? $unifiedStepIcon
+                : 'assets/img/vector/Grouptime' . $stepNum . '.png';
+
             if (empty($step['num_img'])) {
                 $step['num_img'] = 'assets/img/vector/Group' . $stepNum . '.png';
             }
@@ -168,11 +166,15 @@ class GuideBlogOneModel
         $result['shared_hero_img'] = $sharedHeroImg;
         $result['shared_hero_position'] = $sharedHeroPos;
         $result['shared_why_img'] = $sharedWhyImgs;
+        $result['shared_steps_img'] = $sharedStepImgs;
 
         foreach (self::SUPPORTED_LANGS as $langCode) {
-            $result[$langCode] = (isset($decodedRoot[$langCode]) && is_array($decodedRoot[$langCode]))
-                ? $decodedRoot[$langCode]
+            $branch = (isset($normalizedRoot[$langCode]) && is_array($normalizedRoot[$langCode]))
+                ? $normalizedRoot[$langCode]
                 : [];
+            $branch['hero_img'] = $sharedHeroImg;
+            $branch['hero_position'] = $sharedHeroPos;
+            $result[$langCode] = $branch;
         }
 
         return $result;
@@ -183,28 +185,7 @@ class GuideBlogOneModel
      */
     public static function getRawGuideData(): array
     {
-        $rawData = [];
-
-        if (class_exists(SiteModel::class) && method_exists(SiteModel::class, 'getSettings')) {
-            $settings = SiteModel::getSettings();
-            if (is_array($settings)) {
-                foreach (self::SETTING_KEYS as $key) {
-                    if (!array_key_exists($key, $settings)) {
-                        continue;
-                    }
-                    $decoded = self::decodePayload($settings[$key]);
-                    if (!empty($decoded)) {
-                        $rawData = $decoded;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (empty($rawData)) {
-            $rawData = self::fetchFromPagesTable();
-        }
-
+        $rawData = self::loadRawPayload();
         return self::normalizeStructure($rawData);
     }
 
@@ -214,6 +195,106 @@ class GuideBlogOneModel
     public static function getLocalizedGuideData(string $lang = 'de'): array
     {
         return self::getGuideData($lang);
+    }
+
+    private static function loadRawPayload(): array
+    {
+        if (class_exists(SiteModel::class) && method_exists(SiteModel::class, 'getSettings')) {
+            $settings = SiteModel::getSettings();
+            if (is_array($settings)) {
+                foreach (self::SETTING_KEYS as $key) {
+                    if (!array_key_exists($key, $settings)) {
+                        continue;
+                    }
+                    $decoded = self::decodePayload($settings[$key]);
+                    if (!empty($decoded)) {
+                        return $decoded;
+                    }
+                }
+            }
+        }
+
+        return self::fetchFromPagesTable();
+    }
+
+    private static function resolveSharedHeroImg(array $data, array $langOrder): string
+    {
+        $candidate = trim((string)($data['shared_hero_img'] ?? ($data['hero_img'] ?? '')));
+        if ($candidate !== '') {
+            return $candidate;
+        }
+        foreach ($langOrder as $lang) {
+            $branchImg = trim((string)($data[$lang]['hero_img'] ?? ''));
+            if ($branchImg !== '') {
+                return $branchImg;
+            }
+        }
+        return '';
+    }
+
+    private static function resolveSharedHeroPos(array $data, array $langOrder): string
+    {
+        $candidate = trim((string)($data['shared_hero_position'] ?? ($data['hero_position'] ?? '')));
+        if ($candidate !== '') {
+            return $candidate;
+        }
+        foreach ($langOrder as $lang) {
+            $branchPos = trim((string)($data[$lang]['hero_position'] ?? ''));
+            if ($branchPos !== '') {
+                return $branchPos;
+            }
+        }
+        return 'center center';
+    }
+
+    /**
+     * يجمع ويُوحّد الصور المفهرسة (مثل صور بطاقات why أو أيقونات timeline) عبر اللغات والمفاتيح المشتركة.
+     */
+    private static function resolveSharedIndexedAssets(
+        array $data,
+        string $sharedKey,
+        array $listKeys,
+        string $itemField,
+        array $langOrder
+    ): array {
+        $sharedList = is_array($data[$sharedKey] ?? null) ? array_values($data[$sharedKey]) : [];
+        $maxCount = count($sharedList);
+
+        foreach ($langOrder as $lang) {
+            $branch = is_array($data[$lang] ?? null) ? $data[$lang] : [];
+            foreach ($listKeys as $listKey) {
+                if (isset($branch[$listKey]) && is_array($branch[$listKey])) {
+                    $maxCount = max($maxCount, count($branch[$listKey]));
+                    break;
+                }
+            }
+        }
+
+        $unified = [];
+        for ($i = 0; $i < $maxCount; $i++) {
+            $val = trim((string)($sharedList[$i] ?? ''));
+            if ($val === '') {
+                foreach ($langOrder as $lang) {
+                    $branch = is_array($data[$lang] ?? null) ? $data[$lang] : [];
+                    foreach ($listKeys as $listKey) {
+                        if (!isset($branch[$listKey]) || !is_array($branch[$listKey])) {
+                            continue;
+                        }
+                        $items = array_values($branch[$listKey]);
+                        $candidate = trim((string)($items[$i][$itemField] ?? ''));
+                        if ($candidate !== '') {
+                            $val = $candidate;
+                            break 2;
+                        }
+                    }
+                }
+            }
+            if ($val !== '') {
+                $unified[$i] = $val;
+            }
+        }
+
+        return $unified;
     }
 
     private static function decodePayload(mixed $value): array
@@ -281,36 +362,25 @@ class GuideBlogOneModel
             }
         }
 
-        $heroImg = trim((string)($data['shared_hero_img'] ?? ($data['hero_img'] ?? '')));
-        if ($heroImg === '') {
-            foreach (self::SUPPORTED_LANGS as $lang) {
-                $candidate = trim((string)($data[$lang]['hero_img'] ?? ''));
-                if ($candidate !== '') {
-                    $heroImg = $candidate;
-                    break;
-                }
-            }
-        }
-
-        $heroPos = trim((string)($data['shared_hero_position'] ?? ($data['hero_position'] ?? '')));
-        if ($heroPos === '') {
-            foreach (self::SUPPORTED_LANGS as $lang) {
-                $candidate = trim((string)($data[$lang]['hero_position'] ?? ''));
-                if ($candidate !== '') {
-                    $heroPos = $candidate;
-                    break;
-                }
-            }
-        }
-        if ($heroPos === '') {
-            $heroPos = 'center center';
-        }
+        $heroImg = self::resolveSharedHeroImg($data, self::SUPPORTED_LANGS);
+        $heroPos = self::resolveSharedHeroPos($data, self::SUPPORTED_LANGS);
 
         $data['shared_hero_img'] = $heroImg;
         $data['shared_hero_position'] = $heroPos;
-        if (!isset($data['shared_why_img']) || !is_array($data['shared_why_img'])) {
-            $data['shared_why_img'] = [];
-        }
+        $data['shared_why_img'] = self::resolveSharedIndexedAssets(
+            $data,
+            'shared_why_img',
+            ['why_cards', 'why_items'],
+            'img',
+            self::SUPPORTED_LANGS
+        );
+        $data['shared_steps_img'] = self::resolveSharedIndexedAssets(
+            $data,
+            'shared_steps_img',
+            ['timeline_steps', 'timeline', 'steps'],
+            'icon',
+            self::SUPPORTED_LANGS
+        );
 
         return $data;
     }

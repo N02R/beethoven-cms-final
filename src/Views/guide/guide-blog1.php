@@ -328,10 +328,25 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
 
     <div class="custom-container">
       <?php
-      $why_title = $guide_data['why_title'] ?? $txt['default_why_ttl'];
-      $why_desc  = $guide_data['why_desc'] ?? $txt['default_why_desc'];
+      $guideWhyRaw = [];
+      if (isset($rawGuidePage) && is_array($rawGuidePage)) {
+          $guideWhyRaw = $rawGuidePage;
+      } elseif (function_exists('get_setting')) {
+          $rawSetting = get_setting('guide_blog1_page', '{}');
+          $decodedSetting = is_string($rawSetting) ? json_decode($rawSetting, true) : (is_array($rawSetting) ? $rawSetting : []);
+          $guideWhyRaw = is_array($decodedSetting) ? $decodedSetting : [];
+      }
+
+      $sharedWhyImgs = is_array($sharedWhyImgs ?? null)
+          ? $sharedWhyImgs
+          : (is_array($guideWhyRaw['shared_why_img'] ?? null)
+              ? $guideWhyRaw['shared_why_img']
+              : (is_array($guideWhyRaw['shared_items_img'] ?? null) ? $guideWhyRaw['shared_items_img'] : []));
+
+      $why_title   = $guide_data['why_title'] ?? ($txt['why_title'] ?? ($txt['default_why_ttl'] ?? ''));
+      $why_desc    = $guide_data['why_desc'] ?? ($txt['default_why_desc'] ?? '');
       $rawWhyCards = $guide_data['why_cards'] ?? ($guide_data['why_items'] ?? []);
-      $why_items = is_array($rawWhyCards) ? array_values($rawWhyCards) : [];
+      $why_items   = is_array($rawWhyCards) ? array_values($rawWhyCards) : [];
       ?>
 
       <div class="mb-5 <?php echo ($current_dir === 'rtl') ? 'text-end' : 'text-start'; ?>">
@@ -348,21 +363,20 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
             $rawWhyImg  = (!empty($item['img']) && is_string($item['img']))
                 ? trim($item['img'])
                 : ($sharedWhyImgs[$wIdx] ?? null);
-            $item_img   = $guideAssetUrl($rawWhyImg, 'assets/img/education/edu-services1.png');
-            $item_title = (string)($item['title'] ?? '');
-            $item_desc  = (string)($item['text'] ?? ($item['desc'] ?? ''));
-            $item_url   = $sanitizeHref((string)($item['url'] ?? '#'));
+            $item_img   = get_image_url($rawWhyImg, '');
+            $item_title = $item['title'] ?? '';
+            $item_desc  = $item['text'] ?? ($item['desc'] ?? '');
           ?>
             <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
               <div class="card choose-card h-100">
                 <div class="card-body">
-                  <?php if ($item_img !== ''): ?>
-                    <a href="<?php echo htmlspecialchars($item_url, ENT_QUOTES, 'UTF-8'); ?>">
-                      <img src="<?php echo htmlspecialchars($item_img, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($item_title, ENT_QUOTES, 'UTF-8'); ?>" />
+                  <?php if (!empty($item_img)): ?>
+                    <a href="#">
+                      <img src="<?php echo htmlspecialchars($item_img, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars((string)$item_title, ENT_QUOTES, 'UTF-8'); ?>" />
                     </a>
                   <?php endif; ?>
-                  <h5 class="card-title"><?php echo htmlspecialchars($item_title, ENT_QUOTES, 'UTF-8'); ?></h5>
-                  <p class="card-text"><?php echo htmlspecialchars($item_desc, ENT_QUOTES, 'UTF-8'); ?></p>
+                  <h5 class="card-title"><?php echo htmlspecialchars((string)$item_title, ENT_QUOTES, 'UTF-8'); ?></h5>
+                  <p class="card-text"><?php echo htmlspecialchars((string)$item_desc, ENT_QUOTES, 'UTF-8'); ?></p>
                 </div>
               </div>
             </div>

@@ -164,97 +164,6 @@
     .map-container {
         display: none !important;
     }
-
-    .mobile-timeline {
-        position: relative;
-        padding-right: 50px; /* زيادة المسافة قليلاً لاستيعاب الدائرة الرقمية */
-        margin-top: 50px;
-        direction: rtl;
-    }
-
-    /* الخط العمودي الواصل */
-    .mobile-timeline::before {
-        content: "";
-        position: absolute;
-        right: 15px;
-        top: 0;
-        width: 2px;
-        height: 100%;
-        background: #66AEEE;
-        opacity: 0.3;
-        z-index: 1;
-    }
-
-    .m-step {
-        position: relative;
-        margin-bottom: 40px;
-        z-index: 2;
-    }
-
-    /* الدائرة الرقمية (التي تقع فوق الخط) */
-    .m-num {
-        position: absolute;
-        right: -45px; /* موازنة مكانها فوق الخط العمودي */
-        top: 0;
-        width: 32px;
-        height: 32px;
-        background: #fff;
-        border: 2px solid #66AEEE;
-        color: #66AEEE;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 14px;
-        font-weight: bold;
-    }
-
-    /* الحاوية التي تجمع الأيقونة مع العنوان h3 */
-    .m-header {
-        display: flex;
-        align-items: center;
-        gap: 12px; /* المسافة بين الأيقونة والعنوان */
-        margin-bottom: 10px;
-    }
-
-    .m-icon {
-        width: 35px;
-        height: 35px;
-        background: #F0F7FD;
-        padding: 6px;
-        border-radius: 8px;
-        flex-shrink: 0; /* لمنع تقلص الأيقونة */
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-    }
-
-    .m-icon img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-    }
-
-    .m-content h3 {
-        font-size: 18px;
-        font-weight: 800;
-        color: #000;
-        margin: 0; /* إزالة المارجن ليبقى بمحاذاة الأيقونة */
-    }
-
-    .m-content h4 {
-        font-size: 15px;
-        font-weight: 600;
-        color: #333;
-        margin: 8px 0;
-    }
-
-    .m-content p {
-        font-size: 14px;
-        color: #4F4F4F;
-        line-height: 1.6;
-    }
 }
 
 /* الشاشات الصغيرة (الموبايل 576px وأقل) */
@@ -296,10 +205,6 @@
 }
 
 @media (min-width: 1920px) {
-    .timeline-section {
-        padding: 150px 0;
-    }
-
     .map-container {
         max-width: 1400px;
         /* تكبير الخارطة لتناسب الشاشة الضخمة */

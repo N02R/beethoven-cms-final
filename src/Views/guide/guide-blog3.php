@@ -74,9 +74,9 @@ $normalizeAssetUrl = static function (string $url): string {
     return '/' . ltrim($clean, './');
 };
 
-$guideAssetUrl = static function (?string $primary, ?string $fallback = null) use ($normalizeAssetUrl): string {
+$guideAssetUrl = static function (?string $primary, string $fallback = '') use ($normalizeAssetUrl): string {
     if (!function_exists('get_image_url')) {
-        $target = ($primary !== null && trim($primary) !== '') ? trim($primary) : (string)($fallback ?? '');
+        $target = ($primary !== null && trim($primary) !== '') ? trim($primary) : $fallback;
         return $normalizeAssetUrl($target);
     }
     $resolved = (string)get_image_url($primary, $fallback);
@@ -336,10 +336,11 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
               $num = sprintf('%02d', (int)$index + 1);
               $stepHeading = (string)($step['subtitle'] ?? ($step['title'] ?? ''));
               $stepDesc    = (string)($step['desc'] ?? '');
+              $defaultStepIcon = 'assets/img/vector/Grouptime' . ((int)$index + 1) . '.png';
               $stepIconRaw = (!empty($step['icon']) && is_string($step['icon']))
                   ? trim($step['icon'])
-                  : ($sharedStepImgs[$index] ?? null);
-              $stepIconUrl = $stepIconRaw !== null ? $guideAssetUrl($stepIconRaw, null) : '';
+                  : ($sharedStepImgs[$index] ?? $defaultStepIcon);
+              $stepIconUrl = $guideAssetUrl((string)$stepIconRaw, $defaultStepIcon);
           ?>
             <div class="m-step">
               <div class="m-number-box">

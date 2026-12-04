@@ -330,31 +330,73 @@ $is_admin_active = !empty($is_admin) && $is_admin === true;
       </div>
 
       <?php if (!empty($steps_items)): ?>
-        <div class="mobile-timeline">
-          <?php foreach ($steps_items as $index => $step):
-              if (!is_array($step)) continue;
-              $num = sprintf('%02d', (int)$index + 1);
-              $stepHeading = (string)($step['subtitle'] ?? ($step['title'] ?? ''));
-              $stepDesc    = (string)($step['desc'] ?? '');
-              $defaultStepIcon = 'assets/img/vector/Grouptime' . ((int)$index + 1) . '.png';
-              $stepIconRaw = (!empty($step['icon']) && is_string($step['icon']))
-                  ? trim($step['icon'])
-                  : ($sharedStepImgs[$index] ?? $defaultStepIcon);
-              $stepIconUrl = $guideAssetUrl((string)$stepIconRaw, $defaultStepIcon);
-          ?>
-            <div class="m-step">
-              <div class="m-number-box">
-                <span class="m-num"><?php echo htmlspecialchars($num, ENT_QUOTES, 'UTF-8'); ?></span>
+        <?php
+        $dots = ['bg-blue', 'bg-green', 'bg-yellow', 'bg-orange', 'bg-orange', 'bg-red'];
+        $preparedSteps = [];
+        foreach ($steps_items as $idx => $step) {
+            if (!is_array($step)) continue;
+            $stepIndex = (int)$idx + 1;
+            $defaultIcon = 'assets/img/vector/Grouptime' . $stepIndex . '.png';
+            $stepImgCandidate = $step['icon'] ?? ($step['img'] ?? null);
+            $rawStepImg  = (is_string($stepImgCandidate) && trim($stepImgCandidate) !== '')
+                ? trim($stepImgCandidate)
+                : (isset($sharedStepImgs[$idx]) && is_string($sharedStepImgs[$idx]) && trim($sharedStepImgs[$idx]) !== ''
+                    ? trim($sharedStepImgs[$idx])
+                    : null);
+            $rawNumImg   = (isset($step['num_img']) && is_string($step['num_img']) && trim($step['num_img']) !== '')
+                ? trim($step['num_img'])
+                : null;
+            $preparedSteps[] = [
+                'num'            => sprintf('%02d', $stepIndex),
+                'dot_class'      => $dots[(int)$idx % count($dots)],
+                'icon_path'      => $guideAssetUrl($rawStepImg, $defaultIcon),
+                'group_num_img'  => $guideAssetUrl($rawNumImg, 'assets/img/vector/Group' . $stepIndex . '.png'),
+                'step_num_class' => 'step-' . $stepIndex,
+                'title'          => (string)($step['title'] ?? ''),
+                'subtitle'       => (string)($step['subtitle'] ?? ''),
+                'desc'           => (string)($step['desc'] ?? ''),
+            ];
+        }
+
+        $renderTimelineSteps = static function (array $items): void {
+            foreach ($items as $pStep):
+        ?>
+              <div class="step-wrapper <?php echo htmlspecialchars($pStep['step_num_class'], ENT_QUOTES, 'UTF-8'); ?>">
+                <img src="<?php echo htmlspecialchars($pStep['group_num_img'], ENT_QUOTES, 'UTF-8'); ?>" class="step-img-num" alt="<?php echo htmlspecialchars($pStep['num'], ENT_QUOTES, 'UTF-8'); ?>">
+                <div class="icon-main">
+                  <img src="<?php echo htmlspecialchars($pStep['icon_path'], ENT_QUOTES, 'UTF-8'); ?>" alt="">
+                </div>
+                <div class="info-content">
+                  <h3><?php echo htmlspecialchars($pStep['title'], ENT_QUOTES, 'UTF-8'); ?></h3>
+                  <span class="dot <?php echo htmlspecialchars($pStep['dot_class'], ENT_QUOTES, 'UTF-8'); ?>"></span>
+                  <h4><?php echo htmlspecialchars($pStep['subtitle'], ENT_QUOTES, 'UTF-8'); ?></h4>
+                  <p><?php echo htmlspecialchars($pStep['desc'], ENT_QUOTES, 'UTF-8'); ?></p>
+                </div>
               </div>
-              <div class="m-content">
-                <?php if ($stepIconUrl !== ''): ?>
-                  <img src="<?php echo htmlspecialchars($stepIconUrl, ENT_QUOTES, 'UTF-8'); ?>" alt="" class="mb-2" style="max-height: 28px; object-fit: contain;">
-                <?php endif; ?>
-                <h4><?php echo htmlspecialchars($stepHeading, ENT_QUOTES, 'UTF-8'); ?></h4>
-                <p><?php echo htmlspecialchars($stepDesc, ENT_QUOTES, 'UTF-8'); ?></p>
-              </div>
-            </div>
-          <?php endforeach; ?>
+        <?php
+            endforeach;
+        };
+
+        $line_base_url   = $guideAssetUrl('assets/img/vector/Vector.png', 'assets/img/vector/Vector.png');
+        $line_active_url = $guideAssetUrl('assets/img/vector/Vector-1.png', 'assets/img/vector/Vector-1.png');
+        ?>
+
+        <!-- عرض الديسكتوب (أفقي) -->
+        <div class="map-container desktop-timeline d-none d-lg-block">
+          <div class="map-box">
+            <img src="<?php echo htmlspecialchars($line_base_url, ENT_QUOTES, 'UTF-8'); ?>" alt="base" class="line-base">
+            <img src="<?php echo htmlspecialchars($line_active_url, ENT_QUOTES, 'UTF-8'); ?>" alt="active" class="line-active">
+            <?php $renderTimelineSteps($preparedSteps); ?>
+          </div>
+        </div>
+
+        <!-- عرض الموبايل -->
+        <div class="map-container mobile-timeline d-lg-none">
+          <div class="map-box">
+            <img src="<?php echo htmlspecialchars($line_base_url, ENT_QUOTES, 'UTF-8'); ?>" alt="base" class="line-base">
+            <img src="<?php echo htmlspecialchars($line_active_url, ENT_QUOTES, 'UTF-8'); ?>" alt="active" class="line-active">
+            <?php $renderTimelineSteps($preparedSteps); ?>
+          </div>
         </div>
       <?php else: ?>
         <div class="text-center text-muted py-4">

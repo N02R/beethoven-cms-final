@@ -404,6 +404,31 @@ $is_admin_active = isset($is_admin) ? (!empty($is_admin) && $is_admin === true) 
           : (is_array($data['guide_items'] ?? null) ? $data['guide_items'] : []);
       $arrow_img      = $resolveSafeImageUrl('assets/img/ArrowLeft.svg.webp', '/assets/img/ArrowLeft.svg.webp');
       $chunks         = !empty($guide_items) ? array_chunk($guide_items, 3, true) : [];
+
+      $normalizeGuideHomeUrl = static function ($rawUrl, int $index = 0) use ($buildLocalizedUrl, $current_lang): string {
+          $url = trim((string)($rawUrl ?? ''));
+          if ($url === '' || $url === '#') {
+              return '/' . $current_lang . '/guide/guide-blog' . max(1, $index + 1);
+          }
+          if (preg_match('/^(https?:\/\/|mailto:|tel:|#)/i', $url)) {
+              return (string)$buildLocalizedUrl($url);
+          }
+
+          $clean = preg_replace('/^(?:\/)?(?:ar|en|de)\//i', '', ltrim($url, '/'));
+          $clean = preg_replace('/\.php$/i', '', trim((string)$clean, '/'));
+
+          if (preg_match('/^(?:guide\/)?(guide-blog\d+)$/i', (string)$clean, $m)) {
+              $clean = 'guide/' . strtolower($m[1]);
+          } elseif (preg_match('/^(?:guide\/)?blog(\d+)$/i', (string)$clean, $m)) {
+              $clean = 'guide/guide-blog' . $m[1];
+          } elseif (preg_match('/^\d+$/', (string)$clean)) {
+              $clean = 'guide/guide-blog' . $clean;
+          } elseif ($clean === 'guide') {
+              $clean = 'guide/guide-blog' . max(1, $index + 1);
+          }
+
+          return (string)$buildLocalizedUrl('/' . ltrim((string)$clean, '/'));
+      };
       ?>
 
       <?php if ($guide_title !== ''): ?>
@@ -417,6 +442,7 @@ $is_admin_active = isset($is_admin) ? (!empty($is_admin) && $is_admin === true) 
       <div id="carousel-guide" class="carousel slide" data-bs-ride="false" data-bs-interval="false" data-bs-touch="true">
         <div class="carousel-inner" dir="<?php echo htmlspecialchars($current_dir, ENT_QUOTES, 'UTF-8'); ?>">
           <?php if (!empty($chunks)): ?>
+            <?php $cardSeq = 0; ?>
             <?php foreach ($chunks as $index => $slide_items): ?>
               <div class="carousel-item <?php echo $index === 0 ? 'active' : ''; ?>">
                 <div class="row g-4">
@@ -424,11 +450,13 @@ $is_admin_active = isset($is_admin) ? (!empty($is_admin) && $is_admin === true) 
                     if (!is_array($item)) {
                         continue;
                     }
-                    $item_title = (string)($item['title'] ?? '');
-                    $item_desc  = (string)($item['desc'] ?? '');
+                    $item_title  = (string)($item['title'] ?? '');
+                    $item_desc   = (string)($item['desc'] ?? '');
                     $rawGuideImg = $sharedGuideImgs[$origIdx] ?? ($item['img'] ?? '');
-                    $item_img   = !empty($rawGuideImg) ? $resolveSafeImageUrl($rawGuideImg) : '';
-                    $final_url  = $buildLocalizedUrl($item['url'] ?? ($item['link'] ?? '#'));
+                    $item_img    = !empty($rawGuideImg) ? $resolveSafeImageUrl($rawGuideImg) : '';
+                    $rawLink     = $item['url'] ?? ($item['link'] ?? '');
+                    $final_url   = $normalizeGuideHomeUrl($rawLink, $cardSeq);
+                    $cardSeq++;
                   ?>
                     <div class="col-lg-4 col-md-6 col-sm-12">
                       <div class="card h-100">

@@ -470,15 +470,28 @@ class AuthController
             ) {
                 $_SESSION['2fa_code'] = $otpCode;
             } else {
-                unset($_SESSION['2fa_code']);
+    unset($_SESSION['2fa_code']);
 
-                $this->send2faEmail(
-                    $adminData['email'],
-                    $adminData['name'],
-                    $otpCode
-                );
-            }
+    $emailSent = $this->send2faEmail(
+        $adminData['email'],
+        $adminData['name'],
+        $otpCode
+    );
 
+    if (!$emailSent) {
+        $this->clear2faSession();
+
+        unset($_SESSION['user_agent_hash']);
+
+        $this->respond(
+            $isAjax,
+            false,
+            $this->msg('server_error'),
+            '/admin/login',
+            500
+        );
+    }
+}
             $this->respond(
                 $isAjax,
                 true,
@@ -699,41 +712,46 @@ class AuthController
     }
 
     private function send2faEmail(
-        string $toEmail,
-        string $adminName,
-        string $otpCode
-    ): void {
-        $fromEmail = $_ENV['MAIL_FROM_ADDRESS']
-            ?? (
-                'no-reply@'
-                . ($_SERVER['HTTP_HOST'] ?? 'beethoven-services.de')
-            );
-
-        $subject = $this->msg('mail_subject');
-
-        $body = $this->msg(
-            'mail_body',
-            [
-                'name' => $adminName,
-                'code' => $otpCode
-            ]
+    string $toEmail,
+    string $adminName,
+    string $otpCode
+): bool {
+    $fromEmail = $_ENV['MAIL_FROM_ADDRESS']
+        ?? (
+            'no-reply@'
+            . ($_SERVER['HTTP_HOST'] ?? 'beethoven-services.de')
         );
 
-        $headers = [
-            'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-            'From: Beethoven CMS <' . $fromEmail . '>',
-            'X-Mailer: PHP/' . phpversion()
-        ];
+    $subject = $this->msg('mail_subject');
 
-        @mail(
-            $toEmail,
-            '=?UTF-8?B?' . base64_encode($subject) . '?=',
-            $body,
-            implode("\r\n", $headers)
-        );
+    $body = $this->msg(
+        'mail_body',
+        [
+            'name' => $adminName,
+            'code' => $otpCode
+        ]
+    );
+
+    $headers = [
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'From: Beethoven CMS <' . $fromEmail . '>',
+        'X-Mailer: PHP/' . phpversion()
+    ];
+
+    $sent = @mail(
+        $toEmail,
+        '=?UTF-8?B?' . base64_encode($subject) . '?=',
+        $body,
+        implode("\r\n", $headers)
+    );
+
+    if (!$sent) {
+        error_log('Failed to submit 2FA email to the mail transport.');
     }
 
+    return $sent;
+}
     private function recordFailedAttempt(): void
     {
         $attempts = (int)($_SESSION['login_attempts'] ?? 0) + 1;

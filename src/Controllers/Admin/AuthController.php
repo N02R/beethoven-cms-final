@@ -11,8 +11,8 @@ use Throwable;
 class AuthController
 {
     private const MAX_LOGIN_ATTEMPTS = 5;
-    private const LOCKOUT_SECONDS    = 900; // 15 دقيقة
-    private const OTP_EXPIRY_SECONDS = 300; // 5 دقائق
+    private const LOCKOUT_SECONDS    = 900;
+    private const OTP_EXPIRY_SECONDS = 300;
     private const MAX_OTP_ATTEMPTS   = 3;
 
     private function ensureSession(): void
@@ -25,28 +25,37 @@ class AuthController
     private function getCurrentLang(): string
     {
         $supported = ['de', 'en', 'ar'];
-        if (isset($_POST['ui_lang']) && in_array($_POST['ui_lang'], $supported, true)) {
+
+        if (
+            isset($_POST['ui_lang'])
+            && in_array($_POST['ui_lang'], $supported, true)
+        ) {
             $_SESSION['admin_login_lang'] = $_POST['ui_lang'];
             $_SESSION['site_lang'] = $_POST['ui_lang'];
         }
-        $lang = $_SESSION['admin_login_lang'] ?? ($_SESSION['site_lang'] ?? 'de');
+
+        $lang = $_SESSION['admin_login_lang']
+            ?? ($_SESSION['site_lang'] ?? 'de');
+
         return in_array($lang, $supported, true) ? $lang : 'de';
     }
 
-    private function generateCaptcha
-    (): string
+    private function generateCaptcha(): string
     {
         $num1 = random_int(1, 9);
         $num2 = random_int(1, 9);
+
         $_SESSION['captcha_num1']   = $num1;
         $_SESSION['captcha_num2']   = $num2;
         $_SESSION['captcha_result'] = (string)($num1 + $num2);
+
         return "{$num1} + {$num2} = ?";
     }
 
     private function msg(string $key, array $replace = []): string
     {
         $lang = $this->getCurrentLang();
+
         $messages = [
             'de' => [
                 'lockout'        => 'Anmeldeversuche aus Sicherheitsgründen vorübergehend gesperrt. Bitte versuchen Sie es in {min} Minuten erneut.',
@@ -64,6 +73,7 @@ class AuthController
                 'mail_subject'   => 'Beethoven CMS - Ihr Sicherheitscode (2FA)',
                 'mail_body'      => "Hallo {name},\n\nIhr Bestätigungscode für die Anmeldung lautet: {code}\nDieser Code ist 5 Minuten gültig.\n\nFalls Sie diese Anmeldung nicht angefordert haben, ändern Sie bitte umgehend Ihr Passwort."
             ],
+
             'en' => [
                 'lockout'        => 'Login attempts temporarily suspended for security reasons. Please try again in {min} minutes.',
                 'csrf_expired'   => 'Security session expired. Please refresh the page and try again.',
@@ -80,6 +90,7 @@ class AuthController
                 'mail_subject'   => 'Beethoven CMS - Your Security Code (2FA)',
                 'mail_body'      => "Hello {name},\n\nYour two-factor verification code is: {code}\nThis code is valid for 5 minutes.\n\nIf you did not request this login, please change your password immediately."
             ],
+
             'ar' => [
                 'lockout'        => 'تم تعليق محاولات الدخول مؤقتاً لأسباب أمنية. يرجى المحاولة بعد {min} دقيقة.',
                 'csrf_expired'   => 'انتهت صلاحية جلسة الأمان، يرجى تحديث الصفحة والمحاولة مجدداً.',
@@ -98,10 +109,18 @@ class AuthController
             ]
         ];
 
-        $text = $messages[$lang][$key] ?? $messages['de'][$key] ?? $key;
+        $text = $messages[$lang][$key]
+            ?? $messages['de'][$key]
+            ?? $key;
+
         foreach ($replace as $k => $v) {
-            $text = str_replace('{' . $k . '}', (string)$v, $text);
+            $text = str_replace(
+                '{' . $k . '}',
+                (string)$v,
+                $text
+            );
         }
+
         return $text;
     }
 
@@ -117,23 +136,32 @@ class AuthController
             while (ob_get_level() > 0) {
                 ob_end_clean();
             }
+
             http_response_code($statusCode);
             header('Content-Type: application/json; charset=utf-8');
+
             $payload = [
                 'success'  => $success,
                 'message'  => $message,
                 'redirect' => $redirectUrl
             ];
+
             if ($newCaptcha !== null) {
                 $payload['new_captcha'] = $newCaptcha;
             }
-            echo json_encode($payload, JSON_UNESCAPED_UNICODE);
+
+            echo json_encode(
+                $payload,
+                JSON_UNESCAPED_UNICODE
+            );
+
             exit;
         }
 
         if (!$success) {
             $_SESSION['login_error'] = $message;
         }
+
         header('Location: ' . $redirectUrl);
         exit;
     }
@@ -142,7 +170,14 @@ class AuthController
     {
         $this->ensureSession();
 
-        if (!empty($_SESSION['is_logged_in']) && in_array($_SESSION['role'] ?? '', ['admin', 'super_admin'], true)) {
+        if (
+            !empty($_SESSION['is_logged_in'])
+            && in_array(
+                $_SESSION['role'] ?? '',
+                ['admin', 'super_admin'],
+                true
+            )
+        ) {
             header('Location: /admin/dashboard');
             exit;
         }
@@ -151,9 +186,11 @@ class AuthController
         unset($_SESSION['login_error']);
 
         $csrf_token = Security::generateCsrfToken();
+
         $this->generateCaptcha();
 
         $viewFile = __DIR__ . '/../../Views/admin/login.php';
+
         if (is_file($viewFile)) {
             require_once $viewFile;
         } else {
@@ -171,93 +208,179 @@ class AuthController
         $this->ensureSession();
         $this->getCurrentLang();
 
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             header('Location: /admin/login');
             exit;
         }
 
-        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower((string)$_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
-                  || (isset($_SERVER['HTTP_ACCEPT']) && str_contains((string)$_SERVER['HTTP_ACCEPT'], 'application/json'));
+        $isAjax = (
+            !empty($_SERVER['HTTP_X_REQUESTED_WITH'])
+            && strtolower((string)$_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest'
+        ) || (
+            isset($_SERVER['HTTP_ACCEPT'])
+            && str_contains(
+                (string)$_SERVER['HTTP_ACCEPT'],
+                'application/json'
+            )
+        );
 
-        // 1. التحقق من الحظر المؤقت
+        // 1. التحقق من الحظر المؤقت.
         $lockUntil = (int)($_SESSION['login_lock_until'] ?? 0);
+
         if ($lockUntil > time()) {
-            $remainingMinutes = (int)ceil(($lockUntil - time()) / 60);
-            $this->respond($isAjax, false, $this->msg('lockout', ['min' => $remainingMinutes]), '/admin/login', 429);
+            $remainingMinutes = (int)ceil(
+                ($lockUntil - time()) / 60
+            );
+
+            $this->respond(
+                $isAjax,
+                false,
+                $this->msg('lockout', [
+                    'min' => $remainingMinutes
+                ]),
+                '/admin/login',
+                429
+            );
         }
 
-        // 2. التحقق من رمز CSRF الموحد
-        $headers = function_exists('getallheaders') ? array_change_key_case(getallheaders(), CASE_LOWER) : [];
-        $token   = (string)($headers['x-csrf-token'] ?? $_POST['csrf_token'] ?? '');
+        // 2. التحقق من رمز CSRF.
+        $headers = function_exists('getallheaders')
+            ? array_change_key_case(getallheaders(), CASE_LOWER)
+            : [];
+
+        $token = (string)(
+            $headers['x-csrf-token']
+            ?? $_POST['csrf_token']
+            ?? ''
+        );
 
         if (!Security::verifyCsrfToken($token)) {
-            $this->respond($isAjax, false, $this->msg('csrf_expired'), '/admin/login', 403);
+            $this->respond(
+                $isAjax,
+                false,
+                $this->msg('csrf_expired'),
+                '/admin/login',
+                403
+            );
         }
 
-// 3. Mandatory CAPTCHA verification
-$captchaInput = $_POST['captcha'] ?? null;
-$expectedCaptcha = $_SESSION['captcha_result'] ?? '';
+        // 3. التحقق الإلزامي من CAPTCHA.
+        $captchaInput = $_POST['captcha'] ?? null;
+        $expectedCaptcha = $_SESSION['captcha_result'] ?? '';
 
-$isValidCaptchaInput = is_string($captchaInput)
-    && preg_match('/^[0-9]{1,2}$/D', trim($captchaInput)) === 1;
+        $isValidCaptchaInput = is_string($captchaInput)
+            && preg_match(
+                '/^[0-9]{1,2}$/D',
+                trim($captchaInput)
+            ) === 1;
 
-$userCaptcha = $isValidCaptchaInput
-    ? trim($captchaInput)
-    : '';
+        $userCaptcha = $isValidCaptchaInput
+            ? trim($captchaInput)
+            : '';
 
-$isValidCaptcha = is_string($expectedCaptcha)
-    && $expectedCaptcha !== ''
-    && $isValidCaptchaInput
-    && hash_equals($expectedCaptcha, $userCaptcha);
+        $isValidCaptcha = is_string($expectedCaptcha)
+            && $expectedCaptcha !== ''
+            && $isValidCaptchaInput
+            && hash_equals($expectedCaptcha, $userCaptcha);
 
-if (!$isValidCaptcha) {
-    $this->recordFailedAttempt();
+        if (!$isValidCaptcha) {
+            $this->recordFailedAttempt();
 
-    $nextCaptcha = $this->generateCaptcha();
+            $nextCaptcha = $this->generateCaptcha();
 
-    $this->respond(
-        $isAjax,
-        false,
-        $this->msg('captcha_wrong'),
-        '/admin/login',
-        400,
-        $nextCaptcha
-    );
-}
+            $this->respond(
+                $isAjax,
+                false,
+                $this->msg('captcha_wrong'),
+                '/admin/login',
+                400,
+                $nextCaptcha
+            );
+        }
 
-// Consume the CAPTCHA challenge after successful verification.
-unset(
-    $_SESSION['captcha_result'],
-    $_SESSION['captcha_num1'],
-    $_SESSION['captcha_num2']
-);
-        // 4. التحقق من صيغة البريد وكلمة المرور
-        $email    = trim((string)($_POST['email'] ?? ''));
+        // استهلاك تحدي CAPTCHA بعد نجاح التحقق.
+        unset(
+            $_SESSION['captcha_result'],
+            $_SESSION['captcha_num1'],
+            $_SESSION['captcha_num2']
+        );
+
+        // 4. التحقق من صيغة البريد وكلمة المرور.
+        $email = trim((string)($_POST['email'] ?? ''));
         $password = (string)($_POST['password'] ?? '');
 
-        if ($email === '' || $password === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190 || mb_strlen($password) > 255) {
+        if (
+            $email === ''
+            || $password === ''
+            || !filter_var($email, FILTER_VALIDATE_EMAIL)
+            || mb_strlen($email) > 190
+            || mb_strlen($password) > 255
+        ) {
             $nextCaptcha = $this->generateCaptcha();
-            $this->respond($isAjax, false, $this->msg('invalid_format'), '/admin/login', 400, $nextCaptcha);
+
+            $this->respond(
+                $isAjax,
+                false,
+                $this->msg('invalid_format'),
+                '/admin/login',
+                400,
+                $nextCaptcha
+            );
         }
 
-        // 5. التحقق من قاعدة البيانات بزمن ثابت (Timing-Safe)
+        // 5. التحقق من بيانات المدير.
         $adminData = null;
+
         $dummyHash = '$2y$12$eImiTXuWVxfM37uY4JANjQ.5k0Z6F6W8V2B7N9M1L3K5J7H9G2F4D';
 
         try {
             $pdo = Database::getConnection();
-            $stmt = $pdo->prepare('SELECT id, name, email, password, role FROM admins WHERE email = :email LIMIT 1');
-            $stmt->execute(['email' => $email]);
+
+            $stmt = $pdo->prepare(
+                'SELECT id, name, email, password, role
+                 FROM admins
+                 WHERE email = :email
+                 LIMIT 1'
+            );
+
+            $stmt->execute([
+                'email' => $email
+            ]);
+
             $admin = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            $storedHash = is_array($admin) && !empty($admin['password']) ? (string)$admin['password'] : $dummyHash;
-            $isPasswordValid = password_verify($password, $storedHash);
+            $storedHash = (
+                is_array($admin)
+                && !empty($admin['password'])
+            )
+                ? (string)$admin['password']
+                : $dummyHash;
+
+            $isPasswordValid = password_verify(
+                $password,
+                $storedHash
+            );
 
             if ($admin && $isPasswordValid) {
-                if (password_needs_rehash($storedHash, PASSWORD_DEFAULT)) {
-                    $newHash = password_hash($password, PASSWORD_DEFAULT);
-                    $updateStmt = $pdo->prepare('UPDATE admins SET password = :pwd WHERE id = :id');
-                    $updateStmt->execute(['pwd' => $newHash, 'id' => $admin['id']]);
+                if (password_needs_rehash(
+                    $storedHash,
+                    PASSWORD_DEFAULT
+                )) {
+                    $newHash = password_hash(
+                        $password,
+                        PASSWORD_DEFAULT
+                    );
+
+                    $updateStmt = $pdo->prepare(
+                        'UPDATE admins
+                         SET password = :pwd
+                         WHERE id = :id'
+                    );
+
+                    $updateStmt->execute([
+                        'pwd' => $newHash,
+                        'id'  => $admin['id']
+                    ]);
                 }
 
                 $adminData = [
@@ -268,51 +391,116 @@ unset(
                 ];
             }
         } catch (Throwable $e) {
-    error_log('Critical Auth Database Error: ' . $e->getMessage());
+            error_log(
+                'Critical Auth Database Error: ' . $e->getMessage()
+            );
 
-    $nextCaptcha = $this->generateCaptcha();
+            $nextCaptcha = $this->generateCaptcha();
 
-    $this->respond(
-        $isAjax,
-        false,
-        $this->msg('server_error'),
-        '/admin/login',
-        500,
-        $nextCaptcha
-    );
-}
-        // 6. نجاح التحقق الأولي والانتقال إلى المصادقة الثنائية (2FA)
+            $this->respond(
+                $isAjax,
+                false,
+                $this->msg('server_error'),
+                '/admin/login',
+                500,
+                $nextCaptcha
+            );
+        }
+
+        // 6. نجاح كلمة المرور والانتقال إلى المصادقة الثنائية.
         if ($adminData !== null) {
+            // تجديد معرّف الجلسة بعد نجاح كلمة المرور.
+            if (!session_regenerate_id(true)) {
+                error_log(
+                    'Failed to regenerate session ID after password verification.'
+                );
+
+                $this->respond(
+                    $isAjax,
+                    false,
+                    $this->msg('server_error'),
+                    '/admin/login',
+                    500
+                );
+            }
+
             $savedLang = $this->getCurrentLang();
-            unset($_SESSION['login_attempts'], $_SESSION['login_lock_until'], $_SESSION['captcha_num1'], $_SESSION['captcha_num2'], $_SESSION['captcha_result']);
+
+            unset(
+                $_SESSION['login_attempts'],
+                $_SESSION['login_lock_until'],
+                $_SESSION['captcha_num1'],
+                $_SESSION['captcha_num2'],
+                $_SESSION['captcha_result']
+            );
 
             $_SESSION['admin_login_lang'] = $savedLang;
-            $_SESSION['site_lang']        = $savedLang;
+            $_SESSION['site_lang'] = $savedLang;
 
-            $otpCode = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $otpCode = str_pad(
+                (string)random_int(0, 999999),
+                6,
+                '0',
+                STR_PAD_LEFT
+            );
 
             $_SESSION['pending_2fa_admin'] = $adminData;
-            $_SESSION['2fa_code_hash']     = hash('sha256', $otpCode);
-            $_SESSION['2fa_expires_at']    = time() + self::OTP_EXPIRY_SECONDS;
-            $_SESSION['2fa_attempts']      = 0;
-            $_SESSION['2fa_csrf']          = bin2hex(random_bytes(32));
-            $_SESSION['user_agent_hash']   = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? '');
+            $_SESSION['2fa_code_hash'] = hash(
+                'sha256',
+                $otpCode
+            );
+            $_SESSION['2fa_expires_at'] = time() + self::OTP_EXPIRY_SECONDS;
+            $_SESSION['2fa_attempts'] = 0;
+            $_SESSION['2fa_csrf'] = bin2hex(random_bytes(32));
 
-            $isLocalHost = in_array($_SERVER['SERVER_NAME'] ?? '', ['localhost', '127.0.0.1'], true);
-            if (($_ENV['APP_ENV'] ?? 'production') !== 'production' || $isLocalHost) {
+            $_SESSION['user_agent_hash'] = hash(
+                'sha256',
+                $_SERVER['HTTP_USER_AGENT'] ?? ''
+            );
+
+            $isLocalHost = in_array(
+                $_SERVER['SERVER_NAME'] ?? '',
+                ['localhost', '127.0.0.1'],
+                true
+            );
+
+            if (
+                ($_ENV['APP_ENV'] ?? 'production') !== 'production'
+                || $isLocalHost
+            ) {
                 $_SESSION['2fa_code'] = $otpCode;
             } else {
                 unset($_SESSION['2fa_code']);
-                $this->send2faEmail($adminData['email'], $adminData['name'], $otpCode);
+
+                $this->send2faEmail(
+                    $adminData['email'],
+                    $adminData['name'],
+                    $otpCode
+                );
             }
 
-            $this->respond($isAjax, true, $this->msg('2fa_redirect'), '/admin/verify-2fa', 200);
+            $this->respond(
+                $isAjax,
+                true,
+                $this->msg('2fa_redirect'),
+                '/admin/verify-2fa',
+                200
+            );
         }
 
-        // 7. فشل تسجيل الدخول
+        // 7. فشل تسجيل الدخول.
         $this->recordFailedAttempt();
+
         $nextCaptcha = $this->generateCaptcha();
-        $this->respond($isAjax, false, $this->msg('bad_creds'), '/admin/login', 401, $nextCaptcha);
+
+        $this->respond(
+            $isAjax,
+            false,
+            $this->msg('bad_creds'),
+            '/admin/login',
+            401,
+            $nextCaptcha
+        );
     }
 
     public function show2fa(): void
@@ -324,14 +512,19 @@ unset(
             exit;
         }
 
-        if (empty($_SESSION['pending_2fa_admin']) || empty($_SESSION['2fa_code_hash'])) {
+        if (
+            empty($_SESSION['pending_2fa_admin'])
+            || empty($_SESSION['2fa_code_hash'])
+        ) {
             header('Location: /admin/login');
             exit;
         }
 
         if (time() > (int)($_SESSION['2fa_expires_at'] ?? 0)) {
             $this->clear2faSession();
+
             $_SESSION['login_error'] = $this->msg('2fa_expired');
+
             header('Location: /admin/login');
             exit;
         }
@@ -344,6 +537,7 @@ unset(
         unset($_SESSION['2fa_error']);
 
         $viewFile = __DIR__ . '/../../Views/admin/verify_2fa.php';
+
         if (is_file($viewFile)) {
             require_once $viewFile;
         } else {
@@ -356,78 +550,137 @@ unset(
     {
         $this->ensureSession();
 
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             header('Location: /admin/verify-2fa');
             exit;
         }
 
-        if (empty($_SESSION['pending_2fa_admin']) || empty($_SESSION['2fa_code_hash'])) {
+        if (
+            empty($_SESSION['pending_2fa_admin'])
+            || empty($_SESSION['2fa_code_hash'])
+        ) {
             header('Location: /admin/login');
             exit;
         }
 
-        $token        = (string)($_POST['csrf_token'] ?? '');
+        // التحقق من CSRF الخاص بمرحلة 2FA.
+        $token = (string)($_POST['csrf_token'] ?? '');
         $sessionToken = (string)($_SESSION['2fa_csrf'] ?? '');
-        if ($token === '' || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
+
+        if (
+            $token === ''
+            || $sessionToken === ''
+            || !hash_equals($sessionToken, $token)
+        ) {
             $_SESSION['2fa_error'] = $this->msg('csrf_expired');
+
             header('Location: /admin/verify-2fa');
             exit;
         }
 
+        // التحقق من انتهاء صلاحية الرمز.
         if (time() > (int)($_SESSION['2fa_expires_at'] ?? 0)) {
             $this->clear2faSession();
+
             $_SESSION['login_error'] = $this->msg('2fa_expired');
+
             header('Location: /admin/login');
             exit;
         }
 
-        $currentAgentHash = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? '');
-        if (!empty($_SESSION['user_agent_hash']) && !hash_equals($_SESSION['user_agent_hash'], $currentAgentHash)) {
+        // التحقق الإلزامي من بصمة User-Agent.
+        $storedAgentHash = $_SESSION['user_agent_hash'] ?? '';
+
+        $currentAgentHash = hash(
+            'sha256',
+            $_SERVER['HTTP_USER_AGENT'] ?? ''
+        );
+
+        if (
+            !is_string($storedAgentHash)
+            || $storedAgentHash === ''
+            || !hash_equals($storedAgentHash, $currentAgentHash)
+        ) {
             $this->clear2faSession();
+
             header('Location: /admin/login');
             exit;
         }
 
-        $inputCode = trim((string)($_POST['verification_code'] ?? ''));
+        // التحقق من تنسيق رمز OTP.
+        $inputCode = trim(
+            (string)($_POST['verification_code'] ?? '')
+        );
+
         if (!preg_match('/^[0-9]{6}$/', $inputCode)) {
             $_SESSION['2fa_error'] = $this->msg('2fa_invalid');
+
             header('Location: /admin/verify-2fa');
             exit;
         }
 
+        // مقارنة Hash الرمز المدخل بالرمز المخزن.
         $inputHash = hash('sha256', $inputCode);
-        if (hash_equals((string)$_SESSION['2fa_code_hash'], $inputHash)) {
+
+        if (
+            hash_equals(
+                (string)$_SESSION['2fa_code_hash'],
+                $inputHash
+            )
+        ) {
             $adminData = $_SESSION['pending_2fa_admin'];
             $savedLang = $this->getCurrentLang();
+
             $this->clear2faSession();
 
-            session_regenerate_id(true);
+            // تجديد معرّف الجلسة قبل إنشاء جلسة المدير.
+            if (!session_regenerate_id(true)) {
+                error_log(
+                    'Failed to regenerate session ID after 2FA verification.'
+                );
+
+                $_SESSION = [];
+                session_destroy();
+
+                header('Location: /admin/login');
+                exit;
+            }
+
             Security::rotateCsrfToken();
 
-            $_SESSION['is_logged_in']     = true;
-            $_SESSION['role']             = $adminData['role'];
-            $_SESSION['admin_name']       = $adminData['name'];
-            $_SESSION['admin_id']         = $adminData['id'];
+            $_SESSION['is_logged_in'] = true;
+            $_SESSION['role'] = $adminData['role'];
+            $_SESSION['admin_name'] = $adminData['name'];
+            $_SESSION['admin_id'] = $adminData['id'];
             $_SESSION['admin_login_lang'] = $savedLang;
-            $_SESSION['site_lang']        = $savedLang;
-            $_SESSION['user_agent_hash']  = $currentAgentHash;
-            $_SESSION['LAST_ACTIVITY']    = time();
+            $_SESSION['site_lang'] = $savedLang;
+            $_SESSION['user_agent_hash'] = $currentAgentHash;
+            $_SESSION['LAST_ACTIVITY'] = time();
 
             header('Location: /admin/dashboard');
             exit;
         }
 
+        // تسجيل محاولة OTP غير صحيحة.
         $attempts = (int)($_SESSION['2fa_attempts'] ?? 0) + 1;
         $_SESSION['2fa_attempts'] = $attempts;
 
         if ($attempts >= self::MAX_OTP_ATTEMPTS) {
             $this->clear2faSession();
+
             $_SESSION['login_error'] = $this->msg('2fa_max');
+
             header('Location: /admin/login');
             exit;
         }
 
-        $_SESSION['2fa_error'] = $this->msg('2fa_wrong', ['left' => (self::MAX_OTP_ATTEMPTS - $attempts)]);
+        $_SESSION['2fa_error'] = $this->msg(
+            '2fa_wrong',
+            [
+                'left' => self::MAX_OTP_ATTEMPTS - $attempts
+            ]
+        );
+
         header('Location: /admin/verify-2fa');
         exit;
     }
@@ -445,11 +698,26 @@ unset(
         );
     }
 
-    private function send2faEmail(string $toEmail, string $adminName, string $otpCode): void
-    {
-        $fromEmail = $_ENV['MAIL_FROM_ADDRESS'] ?? ('no-reply@' . ($_SERVER['HTTP_HOST'] ?? 'beethoven-services.de'));
-        $subject   = $this->msg('mail_subject');
-        $body      = $this->msg('mail_body', ['name' => $adminName, 'code' => $otpCode]);
+    private function send2faEmail(
+        string $toEmail,
+        string $adminName,
+        string $otpCode
+    ): void {
+        $fromEmail = $_ENV['MAIL_FROM_ADDRESS']
+            ?? (
+                'no-reply@'
+                . ($_SERVER['HTTP_HOST'] ?? 'beethoven-services.de')
+            );
+
+        $subject = $this->msg('mail_subject');
+
+        $body = $this->msg(
+            'mail_body',
+            [
+                'name' => $adminName,
+                'code' => $otpCode
+            ]
+        );
 
         $headers = [
             'MIME-Version: 1.0',
@@ -458,12 +726,18 @@ unset(
             'X-Mailer: PHP/' . phpversion()
         ];
 
-        @mail($toEmail, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, implode("\r\n", $headers));
+        @mail(
+            $toEmail,
+            '=?UTF-8?B?' . base64_encode($subject) . '?=',
+            $body,
+            implode("\r\n", $headers)
+        );
     }
 
     private function recordFailedAttempt(): void
     {
         $attempts = (int)($_SESSION['login_attempts'] ?? 0) + 1;
+
         $_SESSION['login_attempts'] = $attempts;
 
         if ($attempts >= self::MAX_LOGIN_ATTEMPTS) {
@@ -475,24 +749,30 @@ unset(
     public function logout(): void
     {
         $this->ensureSession();
+
         $logoutText = $this->msg('logout_success');
 
         $_SESSION = [];
+
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params['path'],
-                $params['domain'],
-                $params['secure'],
-                $params['httponly']
-            );
+
+            setcookie(session_name(), '', [
+                'expires'  => time() - 42000,
+                'path'     => $params['path'] ?: '/',
+                'domain'   => $params['domain'],
+                'secure'   => $params['secure'],
+                'httponly' => $params['httponly'],
+                'samesite' => $params['samesite'] ?? 'Strict'
+            ]);
         }
+
         session_destroy();
 
-        header('Location: /admin/login?message=' . urlencode($logoutText));
+        header(
+            'Location: /admin/login?message=' . urlencode($logoutText)
+        );
+
         exit;
     }
 }

@@ -44,25 +44,46 @@ class DashboardController {
         }
     }
 
-    private function forceLogout(string $reason): void {
-        $_SESSION = [];
-        if (ini_get("session.use_cookies")) {
-            $params = session_get_cookie_params();
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params["path"],
-                $params["domain"],
-                $params["secure"],
-                $params["httponly"]
-            );
-        }
-        session_destroy();
+private function forceLogout(string $reason): void
+{
+    // الاحتفاظ باللغة المختارة قبل تدمير الجلسة.
+    $language = $_SESSION['admin_login_lang']
+        ?? $_SESSION['site_lang']
+        ?? 'de';
 
-        header("Location: /admin/login?message=" . urlencode($reason));
-        exit();
+    if (!in_array($language, ['de', 'en', 'ar'], true)) {
+        $language = 'de';
     }
+
+    // إنهاء بيانات الجلسة.
+    $_SESSION = [];
+
+    if (ini_get("session.use_cookies")) {
+        $params = session_get_cookie_params();
+
+        setcookie(
+            session_name(),
+            '',
+            time() - 42000,
+            $params["path"],
+            $params["domain"],
+            $params["secure"],
+            $params["httponly"]
+        );
+    }
+
+    session_destroy();
+
+    // إعادة التوجيه مع الاحتفاظ باللغة المختارة.
+    header(
+        "Location: /admin/login?lang="
+        . urlencode($language)
+        . "&message="
+        . urlencode($reason)
+    );
+
+    exit();
+}
 
     private function decodeJsonSafe(mixed $value, array $default = []): array {
         if (is_array($value)) {

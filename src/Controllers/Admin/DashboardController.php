@@ -157,11 +157,29 @@ class DashboardController {
     /**
      * تسجيل الخروج الآمن وتدمير الجلسة والكوكيز
      */
-    public function logout(): void {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-        $this->forceLogout('تم تسجيل الخروج بنجاح.');
+    public function logout(): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        http_response_code(405);
+        header('Allow: POST');
+        exit('Method Not Allowed');
     }
+
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        http_response_code(401);
+        exit('Unauthorized');
+    }
+
+    $token = (string)(
+        $_POST['csrf_token']
+        ?? ''
+    );
+
+    if (!Security::verifyCsrfToken($token)) {
+        http_response_code(403);
+        exit('Invalid CSRF token');
+    }
+
+    $this->forceLogout('تم تسجيل الخروج بنجاح.');
+}
 }

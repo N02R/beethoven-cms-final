@@ -45,7 +45,8 @@ $translations = [
         'submit_btn'        => 'Anmelden',
         'verifying'         => 'Wird überprüft...',
         'network_error'     => 'Verbindungsfehler zum Server. Bitte versuchen Sie es später erneut.',
-        'lang_label'        => 'Sprache wählen'
+        'lang_label'        => 'Sprache wählen',
+        'logout_success' => 'Sie wurden erfolgreich abgemeldet.',
     ],
     'en' => [
         'page_title'        => 'Admin Login - Beethoven City Services',
@@ -60,7 +61,8 @@ $translations = [
         'submit_btn'        => 'Sign In',
         'verifying'         => 'Verifying...',
         'network_error'     => 'Server connection error, please try again later.',
-        'lang_label'        => 'Select Language'
+        'lang_label'        => 'Select Language',
+        'logout_success' => 'You have been logged out successfully.',
     ],
     'ar' => [
         'page_title'        => 'تسجيل دخول المشرفين - Beethoven City Services',
@@ -75,12 +77,15 @@ $translations = [
         'submit_btn'        => 'دخول اللوحة',
         'verifying'         => 'جاري التحقق...',
         'network_error'     => 'حدث خطأ في الاتصال بالخادم، يرجى المحاولة لاحقاً.',
-        'lang_label'        => 'اختر اللغة'
+        'lang_label'        => 'اختر اللغة',
+        'logout_success' => 'تم تسجيل الخروج بنجاح.',
     ]
 ];
 
 $t = $translations[$currentLang];
-$logout_msg = isset($_GET['message']) ? trim((string)$_GET['message']) : '';
+$logout_msg = (
+    ($_GET['message'] ?? '') === 'logout_success'
+) ? $t['logout_success'] : '';
 $activeCsrfToken = $csrf_token ?? \App\Core\Security::generateCsrfToken();
 ?>
 <!DOCTYPE html>

@@ -181,6 +181,6 @@ class DashboardController {
         exit('Invalid CSRF token');
     }
 
-    $this->forceLogout('تم تسجيل الخروج بنجاح.');
+    $this->forceLogout('logout_success');
 }
 }

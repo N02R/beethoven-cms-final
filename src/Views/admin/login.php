@@ -330,7 +330,15 @@ $activeCsrfToken = $csrf_token ?? \App\Core\Security::generateCsrfToken();
         <?php echo !empty($error_msg) ? htmlspecialchars($error_msg, ENT_QUOTES, 'UTF-8') : ''; ?>
     </div>
 
-    <form id="loginForm" method="POST" action="/admin/login/process" novalidate>
+    <form
+    id="loginForm"
+    method="POST"
+    action="/admin/login/process"
+    novalidate
+    data-verifying="<?php echo htmlspecialchars($t['verifying'], ENT_QUOTES, 'UTF-8'); ?>"
+    data-submit-btn="<?php echo htmlspecialchars($t['submit_btn'], ENT_QUOTES, 'UTF-8'); ?>"
+    data-network-error="<?php echo htmlspecialchars($t['network_error'], ENT_QUOTES, 'UTF-8'); ?>"
+>
         <input type="hidden" name="csrf_token" id="csrfTokenInput" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
         <input type="hidden" name="ui_lang" value="<?php echo htmlspecialchars($currentLang, ENT_QUOTES, 'UTF-8'); ?>">
         
@@ -375,85 +383,7 @@ $activeCsrfToken = $csrf_token ?? \App\Core\Security::generateCsrfToken();
     </form>
 </div>
 
-<script>
-const UI_TEXT = {
-    verifying: <?php echo json_encode($t['verifying'], JSON_UNESCAPED_UNICODE); ?>,
-    submitBtn: <?php echo json_encode($t['submit_btn'], JSON_UNESCAPED_UNICODE); ?>,
-    networkError: <?php echo json_encode($t['network_error'], JSON_UNESCAPED_UNICODE); ?>
-};
-
-let isSubmitting = false;
-
-document.getElementById('loginForm').addEventListener('submit', async function(e) {
-    e.preventDefault();
-    if (isSubmitting) return;
-    isSubmitting = true;
-
-    const btn = document.getElementById('submitBtn');
-    const alertBox = document.getElementById('login-alert');
-    
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mx-2"></i> ' + UI_TEXT.verifying;
-    alertBox.classList.add('d-none');
-
-    const formData = new FormData(this);
-    const csrfToken = document.getElementById('csrfTokenInput')?.value || '';
-
-    try {
-        const response = await fetch('/admin/login/process', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-Token': csrfToken,
-                'Accept': 'application/json'
-            },
-            body: formData
-        });
-
-        const rawText = await response.text();
-        let result;
-        try {
-            result = JSON.parse(rawText);
-        } catch (parseErr) {
-            console.error('Server raw response:', rawText);
-            throw new Error('Invalid JSON response from server');
-        }
-
-        alertBox.classList.remove('d-none');
-        if (result.success) {
-            alertBox.className = 'alert alert-success p-2 small text-center mb-3';
-            alertBox.textContent = result.message;
-            window.location.assign(result.redirect || '/admin/verify-2fa');
-            return;
-        } else {
-            alertBox.className = 'alert alert-danger p-2 small text-center mb-3';
-            alertBox.textContent = result.message;
-            isSubmitting = false;
-            btn.disabled = false;
-            btn.textContent = UI_TEXT.submitBtn;
-
-            if (result.new_captcha) {
-                const capEl = document.getElementById('captchaQuestion');
-                const capInput = document.getElementById('captchaInput');
-                if (capEl) capEl.textContent = result.new_captcha;
-                if (capInput) capInput.value = '';
-            }
-
-            if (response.status === 403) {
-                setTimeout(() => window.location.reload(), 1000);
-            }
-        }
-    } catch (error) {
-        alertBox.classList.remove('d-none');
-        alertBox.className = 'alert alert-danger p-2 small text-center mb-3';
-        alertBox.textContent = UI_TEXT.networkError;
-        isSubmitting = false;
-        btn.disabled = false;
-        btn.textContent = UI_TEXT.submitBtn;
-    }
-});
-</script>
+<script src="/assets/js/admin/login.js" defer></script>
 
 </body>
 </html>

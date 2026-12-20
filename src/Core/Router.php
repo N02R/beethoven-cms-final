@@ -55,9 +55,10 @@ class Router
         // 3. مطابقة المسارات الثابتة أولاً (Case-Insensitive للمسار)
         foreach ($this->routes[$method] ?? [] as $routePath => [$controllerClass, $action]) {
             if (!str_contains($routePath, '{') && strtolower($routePath) === $lowerRouteUri) {
-                $this->executeController($controllerClass, $action, $lang, []);
-                return;
-            }
+    $this->guardAdminRoute($lowerRouteUri, $method);
+    $this->executeController($controllerClass, $action, $lang, []);
+    return;
+}
         }
 
         // 4. دعم المسارات الديناميكية مع الحفاظ على القيمة الأصلية للمعاملات
@@ -71,14 +72,41 @@ class Router
 
             if (preg_match($pattern, $routeUri, $matches)) {
                 array_shift($matches); // إزالة المطابقة الكاملة والإبقاء على المعاملات
-                $this->executeController($controllerClass, $action, $lang, $matches);
+                $this->guardAdminRoute($lowerRouteUri, $method);
+$this->executeController($controllerClass, $action, $lang, $matches);
                 return;
             }
         }
 
         $this->sendError(404, 'Page Not Found');
     }
+/**
+ * تطبيق الحماية المركزية على مسارات الإدارة.
+ */
+private function guardAdminRoute(string $routeUri, string $method): void
+{
+    // تجاهل المسارات التي لا تتبع لوحة الإدارة.
+    if (!str_starts_with(strtolower($routeUri), 'admin/')) {
+        return;
+    }
 
+    // المسارات المسموح بها دون تسجيل دخول.
+    $publicAdminRoutes = [
+        'GET:admin/login',
+        'POST:admin/login/process',
+        'GET:admin/verify-2fa',
+        'POST:admin/verify-2fa',
+    ];
+
+    $routeKey = strtoupper($method) . ':' . strtolower($routeUri);
+
+    if (in_array($routeKey, $publicAdminRoutes, true)) {
+        return;
+    }
+
+    // التحقق من جلسة المدير قبل تنفيذ Controller.
+    AdminAuthMiddleware::handle();
+}
     private function executeController(string $controllerClass, string $action, string $lang, array $params): void
     {
         try {

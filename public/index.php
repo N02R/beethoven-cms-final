@@ -195,6 +195,7 @@ $router->add('GET', 'admin/login', [\App\Controllers\Admin\AuthController::class
 $router->add('POST', 'admin/login/process', [\App\Controllers\Admin\AuthController::class, 'authenticate']);
 $router->add('GET', 'admin/dashboard', [\App\Controllers\Admin\DashboardController::class, 'index']);
 $router->add('POST', 'admin/logout', [\App\Controllers\Admin\DashboardController::class, 'logout']);
+$router->add('GET', 'admin/verify-2fa', [\App\Controllers\Admin\AuthController::class, 'show2fa']);
 $router->add('POST', 'admin/verify-2fa', [\App\Controllers\Admin\AuthController::class, 'verify2fa']);
 $router->add('POST', 'admin/settings/save', [\App\Controllers\Admin\SettingsController::class, 'save']);
 

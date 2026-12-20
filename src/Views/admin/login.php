@@ -344,17 +344,32 @@ $activeCsrfToken = $csrf_token ?? \App\Core\Security::generateCsrfToken();
             <input type="password" id="passwordInput" class="form-control" name="password" required autocomplete="current-password" placeholder="••••••••">
         </div>
 
-        <?php if (isset($_SESSION['captcha_num1'], $_SESSION['captcha_num2'])): ?>
         <div class="mb-4">
-            <label for="captchaInput" class="form-label small fw-bold"><?php echo htmlspecialchars($t['captcha_label'], ENT_QUOTES, 'UTF-8'); ?></label>
-            <div class="d-flex gap-2 align-items-center">
-                <div class="captcha-badge" id="captchaQuestion" dir="ltr">
-                    <?php echo (int)$_SESSION['captcha_num1']; ?> + <?php echo (int)$_SESSION['captcha_num2']; ?> = ?
-                </div>
-                <input type="number" id="captchaInput" class="form-control" name="captcha" required autocomplete="off" placeholder="<?php echo htmlspecialchars($t['captcha_ph'], ENT_QUOTES, 'UTF-8'); ?>">
-            </div>
+    <label for="captchaInput" class="form-label small fw-bold">
+        <?php echo htmlspecialchars($t['captcha_label'], ENT_QUOTES, 'UTF-8'); ?>
+    </label>
+
+    <div class="d-flex gap-2 align-items-center">
+        <div class="captcha-badge" id="captchaQuestion" dir="ltr">
+            <?php
+            echo (int)($_SESSION['captcha_num1'] ?? 0);
+            ?> +
+            <?php
+            echo (int)($_SESSION['captcha_num2'] ?? 0);
+            ?> = ?
         </div>
-        <?php endif; ?>
+
+        <input
+            type="number"
+            id="captchaInput"
+            class="form-control"
+            name="captcha"
+            required
+            autocomplete="off"
+            placeholder="<?php echo htmlspecialchars($t['captcha_ph'], ENT_QUOTES, 'UTF-8'); ?>"
+        >
+    </div>
+</div>
 
         <button type="submit" id="submitBtn" class="btn btn-primary-custom w-100"><?php echo htmlspecialchars($t['submit_btn'], ENT_QUOTES, 'UTF-8'); ?></button>
     </form>

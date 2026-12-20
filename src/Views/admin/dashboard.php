@@ -491,20 +491,38 @@ $csrf_token = $data['csrf_token'] ?? ($_SESSION['csrf_token'] ?? '');
                         </div>
                         <i class="fa-solid <?php echo $isRtl ? 'fa-chevron-left' : 'fa-chevron-right'; ?>"></i>
                     </a>
+<!-- تسجيل الخروج -->
+<form action="/admin/logout" method="POST">
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="<?php echo htmlspecialchars((string)$csrf_token, ENT_QUOTES, 'UTF-8'); ?>"
+    >
 
-                    <!-- تسجيل الخروج -->
-                    <a href="/admin/logout" class="custom-card-btn" style="border-color: #fee2e2;">
-                        <div class="btn-content">
-                            <div class="btn-icon" style="color: #dc2626; background: #fee2e2;">
-                                <i class="fa-solid fa-right-from-bracket"></i>
-                            </div>
-                            <div class="btn-text">
-                                <h5 style="color: #dc2626;"><?php echo htmlspecialchars($t['logout_title'], ENT_QUOTES, 'UTF-8'); ?></h5>
-                                <p><?php echo htmlspecialchars($t['logout_desc'], ENT_QUOTES, 'UTF-8'); ?></p>
-                            </div>
-                        </div>
-                        <i class="fa-solid <?php echo $isRtl ? 'fa-chevron-left' : 'fa-chevron-right'; ?> text-danger"></i>
-                    </a>
+    <button
+        type="submit"
+        class="custom-card-btn"
+        style="border-color: #fee2e2; width: 100%; text-align: inherit; cursor: pointer;"
+    >
+        <div class="btn-content">
+            <div class="btn-icon" style="color: #dc2626; background: #fee2e2;">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </div>
+
+            <div class="btn-text">
+                <h5 style="color: #dc2626;">
+                    <?php echo htmlspecialchars($t['logout_title'], ENT_QUOTES, 'UTF-8'); ?>
+                </h5>
+
+                <p>
+                    <?php echo htmlspecialchars($t['logout_desc'], ENT_QUOTES, 'UTF-8'); ?>
+                </p>
+            </div>
+        </div>
+
+        <i class="fa-solid <?php echo $isRtl ? 'fa-chevron-left' : 'fa-chevron-right'; ?> text-danger"></i>
+    </button>
+</form>
                 </div>
 
                 <!-- بطاقة المعلومات السفلية -->

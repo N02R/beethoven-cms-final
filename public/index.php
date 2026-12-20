@@ -194,11 +194,8 @@ $router->add('GET', 'media/view', [\App\Controllers\MediaController::class, 'ser
 $router->add('GET', 'admin/login', [\App\Controllers\Admin\AuthController::class, 'login']);
 $router->add('POST', 'admin/login/process', [\App\Controllers\Admin\AuthController::class, 'authenticate']);
 $router->add('GET', 'admin/dashboard', [\App\Controllers\Admin\DashboardController::class, 'index']);
-$router->add('POST', 'admin/upload', [\App\Controllers\Admin\UploadController::class, 'upload']);
-$router->add('GET', 'admin/logout', [\App\Controllers\Admin\DashboardController::class, 'logout']);
-$router->add('GET', 'admin/verify-2fa', [\App\Controllers\Admin\AuthController::class, 'show2fa']);
+$router->add('POST', 'admin/logout', [\App\Controllers\Admin\DashboardController::class, 'logout']);
 $router->add('POST', 'admin/verify-2fa', [\App\Controllers\Admin\AuthController::class, 'verify2fa']);
-$router->add('POST', 'admin/announcement/save', [\App\Controllers\Admin\AnnouncementController::class, 'save']);
 $router->add('POST', 'admin/settings/save', [\App\Controllers\Admin\SettingsController::class, 'save']);
 
 // 9. استخراج الـ URI النظيف وتمريره للراوتر المركزي

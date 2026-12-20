@@ -33,7 +33,8 @@ class AuthController
         return in_array($lang, $supported, true) ? $lang : 'de';
     }
 
-    private function generateCaptcha(): string
+    private function generateCaptcha
+    (): string
     {
         $num1 = random_int(1, 9);
         $num2 = random_int(1, 9);
@@ -193,17 +194,43 @@ class AuthController
             $this->respond($isAjax, false, $this->msg('csrf_expired'), '/admin/login', 403);
         }
 
-        // 3. التحقق من الكابتشا الحسابية
-        if (isset($_POST['captcha'])) {
-            $userCaptcha     = trim((string)$_POST['captcha']);
-            $expectedCaptcha = (string)($_SESSION['captcha_result'] ?? '');
-            if ($expectedCaptcha === '' || !hash_equals($expectedCaptcha, $userCaptcha)) {
-                $this->recordFailedAttempt();
-                $nextCaptcha = $this->generateCaptcha();
-                $this->respond($isAjax, false, $this->msg('captcha_wrong'), '/admin/login', 400, $nextCaptcha);
-            }
-        }
+// 3. Mandatory CAPTCHA verification
+$captchaInput = $_POST['captcha'] ?? null;
+$expectedCaptcha = $_SESSION['captcha_result'] ?? '';
 
+$isValidCaptchaInput = is_string($captchaInput)
+    && preg_match('/^[0-9]{1,2}$/D', trim($captchaInput)) === 1;
+
+$userCaptcha = $isValidCaptchaInput
+    ? trim($captchaInput)
+    : '';
+
+$isValidCaptcha = is_string($expectedCaptcha)
+    && $expectedCaptcha !== ''
+    && $isValidCaptchaInput
+    && hash_equals($expectedCaptcha, $userCaptcha);
+
+if (!$isValidCaptcha) {
+    $this->recordFailedAttempt();
+
+    $nextCaptcha = $this->generateCaptcha();
+
+    $this->respond(
+        $isAjax,
+        false,
+        $this->msg('captcha_wrong'),
+        '/admin/login',
+        400,
+        $nextCaptcha
+    );
+}
+
+// Consume the CAPTCHA challenge after successful verification.
+unset(
+    $_SESSION['captcha_result'],
+    $_SESSION['captcha_num1'],
+    $_SESSION['captcha_num2']
+);
         // 4. التحقق من صيغة البريد وكلمة المرور
         $email    = trim((string)($_POST['email'] ?? ''));
         $password = (string)($_POST['password'] ?? '');
@@ -241,10 +268,19 @@ class AuthController
                 ];
             }
         } catch (Throwable $e) {
-            error_log('Critical Auth Database Error: ' . $e->getMessage());
-            $this->respond($isAjax, false, $this->msg('server_error'), '/admin/login', 500);
-        }
+    error_log('Critical Auth Database Error: ' . $e->getMessage());
 
+    $nextCaptcha = $this->generateCaptcha();
+
+    $this->respond(
+        $isAjax,
+        false,
+        $this->msg('server_error'),
+        '/admin/login',
+        500,
+        $nextCaptcha
+    );
+}
         // 6. نجاح التحقق الأولي والانتقال إلى المصادقة الثنائية (2FA)
         if ($adminData !== null) {
             $savedLang = $this->getCurrentLang();

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
+use App\Core\Security;
 use App\Models\DashboardModel;
 use App\Config\Database;
 use PDO;

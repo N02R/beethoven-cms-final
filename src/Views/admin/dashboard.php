@@ -88,7 +88,10 @@ $translations = [
 
 $t = $translations[$currentLang];
 
-$site_logo  = $data['site_logo'] ?? $data['current_logo'] ?? 'assets/img/icon.png';
+// مسار أيقونة الشعار الثابتة
+$fixed_logo_icon = '/assets/img/icon.png';
+
+// النصوص الافتراضية للشعار حسب اللغة
 $defaultLogoTexts = [
     'de' => 'Beethoven Stadt Dienste (BCS)',
     'en' => 'Beethoven City Services (BCS)',
@@ -515,17 +518,18 @@ No syntax errors detected in src/Controllers/Admin/DashboardController.php
             <div class="col-lg-6">
               <div class="dashboard-card-box">
                 
-<!-- الشعار -->
-<a href="/<?php echo htmlspecialchars($currentLang, ENT_QUOTES, 'UTF-8'); ?>/home" class="brand-logo">
-    <?php if (!empty($site_logo)): ?>
-        <img
-            src="<?php echo htmlspecialchars(get_image_url($site_logo), ENT_QUOTES, 'UTF-8'); ?>"
-            alt="Logo"
-            class="brand-logo-img"
-        >
-    <?php else: ?>
-        <i class="fa-solid fa-graduation-cap fa-2x text-primary"></i>
-    <?php endif; ?>
+<!-- Brand Logo -->
+<a
+    href="/<?php echo htmlspecialchars($currentLang, ENT_QUOTES, 'UTF-8'); ?>/home"
+    class="brand-logo"
+>
+    <img
+        src="<?php echo htmlspecialchars($fixed_logo_icon, ENT_QUOTES, 'UTF-8'); ?>"
+        alt="Beethoven City Services"
+        class="brand-logo-img"
+        width="42"
+        height="42"
+    >
 
     <span class="logo-text-stacked">
         <?php echo htmlspecialchars($activeLogoText, ENT_QUOTES, 'UTF-8'); ?>

@@ -88,7 +88,7 @@ $translations = [
 
 $t = $translations[$currentLang];
 
-$site_logo  = $data['site_logo'] ?? $data['current_logo'] ?? 'assets/img/logo.png';
+$site_logo  = $data['site_logo'] ?? $data['current_logo'] ?? 'assets/img/icon.png';
 $defaultLogoTexts = [
     'de' => 'Beethoven Stadt Dienste (BCS)',
     'en' => 'Beethoven City Services (BCS)',
@@ -480,7 +480,11 @@ $csrf_token = $data['csrf_token'] ?? ($_SESSION['csrf_token'] ?? '');
           <?php echo htmlspecialchars($langBadges[$currentLang], ENT_QUOTES, 'UTF-8'); ?>
       </div>
       <div class="lang-dropdown-menu">
-          <a href="/admin/dashboard?lang=de" class="lang-option <?php echo $currentLang === 'de' ? 'active' : ''; ?>">
+          <a href="/admin/dashboard?lang=de" class="lang-option <?php echo $currentLang === 'de' ? 'active' : ''; ?>">.../Documents/beethoven-cms-final $ php -l src/Views/admin/dashboard.php
+No syntax errors detected in src/Views/admin/dashboard.php
+.../Documents/beethoven-cms-final $ php -l src/Controllers/Admin/DashboardController.php
+No syntax errors detected in src/Controllers/Admin/DashboardController.php
+.../Documents/beethoven-cms-final $
               <span>Deutsch</span>
               <span class="code-tag">DE</span>
           </a>

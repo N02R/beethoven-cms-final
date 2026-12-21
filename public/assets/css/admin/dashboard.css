@@ -158,46 +158,6 @@ right: 0;
             justify-content: center;
         }
 
-        /* Brand Logo */
-.brand-logo {
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 12px;
-    margin-bottom: 25px;
-    max-width: 100%;
-    width: fit-content;
-    direction: inherit;
-    transition: opacity 0.2s ease;
-}
-
-.brand-logo:hover {
-    text-decoration: none;
-    opacity: 0.9;
-}
-
-.brand-logo-img {
-    display: block;
-    width: auto;
-    height: auto;
-    max-width: 180px;
-    max-height: 55px;
-    object-fit: contain;
-    flex-shrink: 0;
-}
-
-.logo-text-stacked {
-    display: inline-block;
-    max-width: 260px;
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.5;
-    color: #004085;
-    text-align: start;
-    overflow-wrap: break-word;
-    unicode-bidi: plaintext;
-}
 
         .welcome-title {
             font-size: 2.1rem;

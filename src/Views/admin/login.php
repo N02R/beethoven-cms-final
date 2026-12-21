@@ -40,7 +40,6 @@ $translations = [
         'email_label'       => 'E-Mail-Adresse',
         'pass_label'        => 'Passwort',
         'captcha_label'     => 'Sicherheitsüberprüfung',
-        'captcha_ph'        => 'Ergebnis',
         'submit_btn'        => 'Anmelden',
         'verifying'         => 'Wird überprüft...',
         'network_error'     => 'Verbindungsfehler zum Server. Bitte versuchen Sie es später erneut.',
@@ -55,7 +54,6 @@ $translations = [
         'email_label'       => 'Email Address',
         'pass_label'        => 'Password',
         'captcha_label'     => 'Security Verification',
-        'captcha_ph'        => 'Result',
         'submit_btn'        => 'Sign In',
         'verifying'         => 'Verifying...',
         'network_error'     => 'Server connection error, please try again later.',
@@ -70,7 +68,6 @@ $translations = [
         'email_label'       => 'البريد الإلكتروني',
         'pass_label'        => 'كلمة المرور',
         'captcha_label'     => 'التحقق الأمني',
-        'captcha_ph'        => 'الناتج',
         'submit_btn'        => 'دخول اللوحة',
         'verifying'         => 'جاري التحقق...',
         'network_error'     => 'حدث خطأ في الاتصال بالخادم، يرجى المحاولة لاحقاً.',
@@ -188,7 +185,6 @@ $activeCsrfToken = $csrf_token ?? \App\Core\Security::generateCsrfToken();
             name="password"
             required
             autocomplete="current-password"
-            placeholder="••••••••"
         >
 
         <button
@@ -224,7 +220,6 @@ $activeCsrfToken = $csrf_token ?? \App\Core\Security::generateCsrfToken();
             name="captcha"
             required
             autocomplete="off"
-            placeholder="<?php echo htmlspecialchars($t['captcha_ph'], ENT_QUOTES, 'UTF-8'); ?>"
         >
     </div>
 </div>

@@ -292,6 +292,10 @@ $activeCsrfToken = $csrf_token ?? \App\Core\Security::generateCsrfToken();
             transform: translateY(-2px);
             box-shadow: 0 10px 15px rgba(37, 99, 235, 0.3);
         }
+        html[dir="rtl"] #captchaInput,
+html[dir="rtl"] #emailInput {
+    text-align: right;
+}
     </style>
 </head>
 <body>

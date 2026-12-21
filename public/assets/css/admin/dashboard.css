@@ -1,7 +1,12 @@
         body {
-            font-family: var(--main-font);
-        }
-
+    font-family: var(--main-font);
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #06b6d4 100%);
+    color: #333333;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    position: relative;
+}
         /* مربع اللغة الزجاجي العائم */
         .floating-lang-wrapper {
             position: fixed;

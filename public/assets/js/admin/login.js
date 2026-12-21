@@ -1,4 +1,33 @@
 document.addEventListener('DOMContentLoaded', function() {
+    // Toggle password visibility
+  const passwordInput = document.getElementById('passwordInput');
+  const togglePassword = document.getElementById('togglePassword');
+
+  if (passwordInput && togglePassword) {
+    togglePassword.addEventListener('click', function() {
+      const isPasswordHidden = passwordInput.type === 'password';
+
+      passwordInput.type = isPasswordHidden ? 'text' : 'password';
+
+      const icon = this.querySelector('i');
+
+      if (icon) {
+        icon.classList.toggle('fa-eye', !isPasswordHidden);
+        icon.classList.toggle('fa-eye-slash', isPasswordHidden);
+      }
+
+      const labels = {
+        ar: isPasswordHidden ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور',
+        en: isPasswordHidden ? 'Hide password' : 'Show password',
+        de: isPasswordHidden ? 'Passwort verbergen' : 'Passwort anzeigen'
+      };
+
+      const lang = document.documentElement.lang;
+
+      this.setAttribute('aria-label', labels[lang] || labels.en);
+      this.setAttribute('aria-pressed', String(isPasswordHidden));
+    });
+  }
   const loginForm = document.getElementById('loginForm');
   
   if (!loginForm) return;

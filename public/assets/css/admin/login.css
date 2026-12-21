@@ -228,7 +228,7 @@ html[dir="rtl"] #emailInput {
 }
 
 .email-field-wrapper .form-control {
-  padding-inline-end: 44px;
+  padding-inline-start: 44px;
 }
 
 .email-icon {

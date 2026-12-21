@@ -356,11 +356,33 @@ html[dir="rtl"] #emailInput {
             <input type="email" id="emailInput" class="form-control" name="email" required autocomplete="email" placeholder="<?php echo htmlspecialchars($t['email_placeholder'], ENT_QUOTES, 'UTF-8'); ?>">
         </div>
 
-        <div class="mb-3">
-            <label for="passwordInput" class="form-label small fw-bold"><?php echo htmlspecialchars($t['pass_label'], ENT_QUOTES, 'UTF-8'); ?></label>
-            <input type="password" id="passwordInput" class="form-control" name="password" required autocomplete="current-password" placeholder="••••••••">
-        </div>
+<div class="mb-3">
+    <label for="passwordInput" class="form-label small fw-bold">
+        <?php echo htmlspecialchars($t['pass_label'], ENT_QUOTES, 'UTF-8'); ?>
+    </label>
 
+    <div class="password-field-wrapper">
+        <input
+            type="password"
+            id="passwordInput"
+            class="form-control"
+            name="password"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••"
+        >
+
+        <button
+            type="button"
+            class="password-toggle"
+            id="togglePassword"
+            aria-label="<?php echo $currentLang === 'ar' ? 'إظهار كلمة المرور' : ($currentLang === 'de' ? 'Passwort anzeigen' : 'Show password'); ?>"
+            aria-pressed="false"
+        >
+            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+        </button>
+    </div>
+</div>
         <div class="mb-4">
     <label for="captchaInput" class="form-label small fw-bold">
         <?php echo htmlspecialchars($t['captcha_label'], ENT_QUOTES, 'UTF-8'); ?>

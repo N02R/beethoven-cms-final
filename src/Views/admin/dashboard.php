@@ -154,11 +154,7 @@ $csrf_token = $data['csrf_token'] ?? ($_SESSION['csrf_token'] ?? '');
           <?php echo htmlspecialchars($langBadges[$currentLang], ENT_QUOTES, 'UTF-8'); ?>
       </div>
       <div class="lang-dropdown-menu">
-          <a href="/admin/dashboard?lang=de" class="lang-option <?php echo $currentLang === 'de' ? 'active' : ''; ?>">.../Documents/beethoven-cms-final $ php -l src/Views/admin/dashboard.php
-No syntax errors detected in src/Views/admin/dashboard.php
-.../Documents/beethoven-cms-final $ php -l src/Controllers/Admin/DashboardController.php
-No syntax errors detected in src/Controllers/Admin/DashboardController.php
-.../Documents/beethoven-cms-final $
+      <a href="/admin/dashboard?lang=de" class="lang-option <?php echo $currentLang === 'de' ? 'active' : ''; ?>">
               <span>Deutsch</span>
               <span class="code-tag">DE</span>
           </a>

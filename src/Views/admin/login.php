@@ -172,7 +172,6 @@ $activeCsrfToken = $csrf_token ?? \App\Core\Security::generateCsrfToken();
             name="email"
             required
             autocomplete="email"
-            placeholder="<?php echo htmlspecialchars($t['email_placeholder'], ENT_QUOTES, 'UTF-8'); ?>"
         >
     </div>
 </div>

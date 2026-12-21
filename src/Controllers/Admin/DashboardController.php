@@ -139,6 +139,7 @@ private function forceLogout(string $reason): void
             'site_email'             => (string)($rawSettings['site_email'] ?? ''),
             'site_logo'              => $currentLogo,
             'site_logo_path'         => (string)($rawSettings['site_logo_path'] ?? ''),
+            'site_logo_text'         => $rawSettings['site_logo_text'] ?? '',
 
             'social_links'           => $this->decodeJsonSafe($rawSettings['social_links'] ?? null, []),
             'menu_links'             => $menuLinks,

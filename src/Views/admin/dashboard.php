@@ -89,6 +89,29 @@ $translations = [
 $t = $translations[$currentLang];
 
 $site_logo  = $data['site_logo'] ?? $data['current_logo'] ?? 'assets/img/logo.png';
+$defaultLogoTexts = [
+    'de' => 'Beethoven Stadt Dienste (BCS)',
+    'en' => 'Beethoven City Services (BCS)',
+    'ar' => 'بيتهوفن سيتي للخدمات (BCS)'
+];
+
+$siteLogoTextRaw = $data['site_logo_text'] ?? '';
+
+$siteLogoTexts = is_array($siteLogoTextRaw)
+    ? $siteLogoTextRaw
+    : (is_string($siteLogoTextRaw) ? json_decode($siteLogoTextRaw, true) : []);
+
+if (!is_array($siteLogoTexts)) {
+    $siteLogoTexts = [];
+}
+
+$activeLogoText = trim((string)(
+    $siteLogoTexts[$currentLang] ?? ''
+));
+
+if ($activeLogoText === '') {
+    $activeLogoText = $defaultLogoTexts[$currentLang];
+}
 $admin_name = $_SESSION['admin_name'] ?? 'Admin';
 $userRole   = $_SESSION['role'] ?? 'admin';
 $role_badge = ($userRole === 'super_admin') ? $t['role_super_admin'] : $t['role_admin'];
@@ -275,16 +298,46 @@ $csrf_token = $data['csrf_token'] ?? ($_SESSION['csrf_token'] ?? '');
             justify-content: center;
         }
 
-        .brand-logo {
-            text-decoration: none;
-            display: inline-block;
-            margin-bottom: 25px;
-        }
+        /* Brand Logo */
+.brand-logo {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    margin-bottom: 25px;
+    max-width: 100%;
+    width: fit-content;
+    direction: inherit;
+    transition: opacity 0.2s ease;
+}
 
-        .brand-logo-img {
-            max-height: 55px;
-            object-fit: contain;
-        }
+.brand-logo:hover {
+    text-decoration: none;
+    opacity: 0.9;
+}
+
+.brand-logo-img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 180px;
+    max-height: 55px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.logo-text-stacked {
+    display: inline-block;
+    max-width: 260px;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: #004085;
+    text-align: start;
+    overflow-wrap: break-word;
+    unicode-bidi: plaintext;
+}
 
         .welcome-title {
             font-size: 2.1rem;
@@ -458,15 +511,22 @@ $csrf_token = $data['csrf_token'] ?? ($_SESSION['csrf_token'] ?? '');
             <div class="col-lg-6">
               <div class="dashboard-card-box">
                 
-                <!-- الشعار -->
-                <a href="/<?php echo htmlspecialchars($currentLang, ENT_QUOTES, 'UTF-8'); ?>/home" class="brand-logo">
-                    <?php if (!empty($site_logo)): ?>
-                        <img src="<?php echo htmlspecialchars(get_image_url($site_logo), ENT_QUOTES, 'UTF-8'); ?>" alt="Logo" class="brand-logo-img">
-                    <?php else: ?>
-                        <i class="fa-solid fa-graduation-cap fa-2x text-primary"></i>
-                    <?php endif; ?>
-                </a>
+<!-- الشعار -->
+<a href="/<?php echo htmlspecialchars($currentLang, ENT_QUOTES, 'UTF-8'); ?>/home" class="brand-logo">
+    <?php if (!empty($site_logo)): ?>
+        <img
+            src="<?php echo htmlspecialchars(get_image_url($site_logo), ENT_QUOTES, 'UTF-8'); ?>"
+            alt="Logo"
+            class="brand-logo-img"
+        >
+    <?php else: ?>
+        <i class="fa-solid fa-graduation-cap fa-2x text-primary"></i>
+    <?php endif; ?>
 
+    <span class="logo-text-stacked">
+        <?php echo htmlspecialchars($activeLogoText, ENT_QUOTES, 'UTF-8'); ?>
+    </span>
+</a>
                 <h1 class="welcome-title"><?php echo htmlspecialchars($t['welcome'], ENT_QUOTES, 'UTF-8'); ?> <?php echo htmlspecialchars((string)$admin_name, ENT_QUOTES, 'UTF-8'); ?> 👋</h1>
                 <div class="role-badge">
                     <i class="fa-solid fa-shield-halved <?php echo $isRtl ? 'ms-1' : 'me-1'; ?>"></i> <?php echo htmlspecialchars((string)$role_badge, ENT_QUOTES, 'UTF-8'); ?>

@@ -296,6 +296,37 @@ $activeCsrfToken = $csrf_token ?? \App\Core\Security::generateCsrfToken();
 html[dir="rtl"] #emailInput {
     text-align: right;
 }
+.password-field-wrapper {
+    position: relative;
+}
+
+.password-field-wrapper .form-control {
+    padding-inline-end: 48px;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 14px;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    padding: 6px;
+    font-size: 1rem;
+    transition: color 0.2s ease;
+}
+
+.password-toggle:hover {
+    color: #2563eb;
+}
+
+.password-toggle:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+    border-radius: 5px;
+}
     </style>
 </head>
 <body>

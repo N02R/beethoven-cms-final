@@ -62,10 +62,7 @@ class AdminAuthMiddleware
         return true;
     }
 
-    /**
-     * إنهاء الجلسة غير الصالحة.
-     */
-    ```php
+
 /**
  * إنهاء الجلسة غير الصالحة.
  */
@@ -117,7 +114,6 @@ private static function reject(): never
     );
     exit;
 }
-```
     /**
      * تحديد ما إذا كان الطلب يتوقع JSON.
      */

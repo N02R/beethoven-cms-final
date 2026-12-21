@@ -139,7 +139,7 @@ $csrf_token = $data['csrf_token'] ?? ($_SESSION['csrf_token'] ?? '');
 
     <!-- Main Global CSS -->
     <link rel="stylesheet" href="/assets/css/main.css">
-
+<link rel="stylesheet" href="/assets/css/header.css">
     <!-- Dashboard CSS -->
     <link rel="stylesheet" href="/assets/css/admin/dashboard.css">
 

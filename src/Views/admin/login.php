@@ -104,230 +104,8 @@ $activeCsrfToken = $csrf_token ?? \App\Core\Security::generateCsrfToken();
     <?php endif; ?>
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    
-    <style>
-        body {
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #06b6d4 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0;
-            padding: 20px;
-            position: relative;
-        }
-
-        .floating-lang-wrapper {
-            position: fixed;
-            top: 24px;
-            <?php echo $isRtl ? 'left: 24px;' : 'right: 24px;'; ?>
-            z-index: 1050;
-        }
-
-        .lang-glass-box {
-            width: 46px;
-            height: 46px;
-            border-radius: 14px;
-            background: rgba(255, 255, 255, 0.18);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.35);
-            color: #ffffff;
-            font-weight: 700;
-            font-size: 0.95rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-            transition: all 0.25s ease;
-            user-select: none;
-        }
-
-        .floating-lang-wrapper:hover .lang-glass-box,
-        .lang-glass-box:focus {
-            background: rgba(255, 255, 255, 0.3);
-            transform: translateY(-2px);
-            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.22);
-        }
-
-        .lang-dropdown-menu {
-            position: absolute;
-            top: calc(100% + 10px);
-            <?php echo $isRtl ? 'left: 0;' : 'right: 0;'; ?>
-            min-width: 155px;
-            background: rgba(255, 255, 255, 0.96);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border-radius: 14px;
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
-            padding: 6px;
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(-8px);
-            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .floating-lang-wrapper::after {
-            content: '';
-            position: absolute;
-            top: 46px;
-            left: 0;
-            right: 0;
-            height: 12px;
-        }
-
-        .floating-lang-wrapper:hover .lang-dropdown-menu,
-        .floating-lang-wrapper:focus-within .lang-dropdown-menu {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0);
-        }
-
-        .lang-option {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 9px 12px;
-            border-radius: 10px;
-            color: #1e293b;
-            text-decoration: none;
-            font-size: 0.88rem;
-            font-weight: 600;
-            transition: background 0.18s ease, color 0.18s ease;
-        }
-
-        .lang-option:hover {
-            background: #eff6ff;
-            color: #2563eb;
-        }
-
-        .lang-option.active {
-            background: #2563eb;
-            color: #ffffff;
-        }
-
-        .lang-option .code-tag {
-            font-size: 0.72rem;
-            font-weight: 700;
-            opacity: 0.75;
-            padding: 2px 6px;
-            border-radius: 6px;
-            background: rgba(0, 0, 0, 0.06);
-        }
-
-        .lang-option.active .code-tag {
-            background: rgba(255, 255, 255, 0.2);
-            opacity: 1;
-        }
-
-        .login-card-wrapper {
-            width: 100%;
-            max-width: 480px;
-            border-radius: 24px;
-            overflow: hidden;
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
-            background: rgba(255, 255, 255, 0.98);
-            backdrop-filter: blur(10px);
-            padding: 40px;
-            position: relative;
-        }
-
-        .back-home-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            color: #64748b;
-            text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 600;
-            margin-bottom: 24px;
-            transition: color 0.2s ease;
-        }
-
-        .back-home-btn:hover {
-            color: #2563eb;
-        }
-
-        .form-control {
-            padding: 12px 16px;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            background: #f8fafc;
-        }
-
-        .form-control:focus {
-            background-color: #fff;
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
-        }
-
-        .captcha-badge {
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            color: #1e40af;
-            font-weight: 700;
-            border-radius: 12px;
-            padding: 10px 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            user-select: none;
-            min-width: 120px;
-        }
-
-        .btn-primary-custom {
-            background: linear-gradient(135deg, #2563eb, #3b82f6);
-            border: none;
-            color: white;
-            padding: 14px;
-            border-radius: 12px;
-            font-weight: 700;
-            transition: 0.3s;
-        }
-
-        .btn-primary-custom:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 15px rgba(37, 99, 235, 0.3);
-        }
-        html[dir="rtl"] #captchaInput,
-html[dir="rtl"] #emailInput {
-    text-align: right;
-}
-.password-field-wrapper {
-    position: relative;
-}
-
-.password-field-wrapper .form-control {
-    padding-inline-end: 48px;
-}
-
-.password-toggle {
-    position: absolute;
-    top: 50%;
-    inset-inline-end: 14px;
-    transform: translateY(-50%);
-    border: none;
-    background: transparent;
-    color: #64748b;
-    cursor: pointer;
-    padding: 6px;
-    font-size: 1rem;
-    transition: color 0.2s ease;
-}
-
-.password-toggle:hover {
-    color: #2563eb;
-}
-
-.password-toggle:focus-visible {
-    outline: 2px solid #3b82f6;
-    outline-offset: 2px;
-    border-radius: 5px;
-}
-    </style>
+    <link rel="stylesheet" href="/assets/css/main.css">
+<link rel="stylesheet" href="/assets/css/admin/login.css">
 </head>
 <body>
 
@@ -382,11 +160,25 @@ html[dir="rtl"] #emailInput {
         <input type="hidden" name="csrf_token" id="csrfTokenInput" value="<?php echo htmlspecialchars($activeCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
         <input type="hidden" name="ui_lang" value="<?php echo htmlspecialchars($currentLang, ENT_QUOTES, 'UTF-8'); ?>">
         
-        <div class="mb-3">
-            <label for="emailInput" class="form-label small fw-bold"><?php echo htmlspecialchars($t['email_label'], ENT_QUOTES, 'UTF-8'); ?></label>
-            <input type="email" id="emailInput" class="form-control" name="email" required autocomplete="email" placeholder="<?php echo htmlspecialchars($t['email_placeholder'], ENT_QUOTES, 'UTF-8'); ?>">
-        </div>
+<div class="mb-3">
+    <label for="emailInput" class="form-label small fw-bold">
+        <?php echo htmlspecialchars($t['email_label'], ENT_QUOTES, 'UTF-8'); ?>
+    </label>
 
+    <div class="email-field-wrapper">
+        <i class="fa-solid fa-envelope email-icon" aria-hidden="true"></i>
+
+        <input
+            type="email"
+            id="emailInput"
+            class="form-control"
+            name="email"
+            required
+            autocomplete="email"
+            placeholder="<?php echo htmlspecialchars($t['email_placeholder'], ENT_QUOTES, 'UTF-8'); ?>"
+        >
+    </div>
+</div>
 <div class="mb-3">
     <label for="passwordInput" class="form-label small fw-bold">
         <?php echo htmlspecialchars($t['pass_label'], ENT_QUOTES, 'UTF-8'); ?>

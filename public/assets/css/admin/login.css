@@ -228,13 +228,13 @@ html[dir="rtl"] #emailInput {
 }
 
 .email-field-wrapper .form-control {
-  padding-inline-start: 44px;
+  padding-inline-end: 48px;
 }
 
 .email-icon {
   position: absolute;
   top: 50%;
-  inset-inline-start: 15px;
+  inset-inline-end: 15px;
   transform: translateY(-50%);
   color: #64748b;
   font-size: 0.95rem;

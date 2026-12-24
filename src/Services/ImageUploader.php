@@ -180,7 +180,6 @@ class ImageUploader
             }
 
             // تسجيل الصورة في قاعدة البيانات.
-            // إذا فشل التسجيل، تفشل العملية بالكامل.
             $this->saveToDatabase(
                 $finalFilename,
                 $convertedSize
@@ -303,8 +302,14 @@ class ImageUploader
             $size <= 0
             || $size > $this->maxFileSize
         ) {
+            $maxSizeMB = round(
+                $this->maxFileSize / (1024 * 1024),
+                2
+            );
+
             throw new InvalidArgumentException(
-                'حجم الملف غير صالح أو يتجاوز الحد المسموح (5MB).'
+                'حجم الملف غير صالح أو يتجاوز الحد المسموح ('
+                . $maxSizeMB . 'MB).'
             );
         }
     }
@@ -448,7 +453,6 @@ class ImageUploader
                 };
 
                 if ($rotatedImage !== false) {
-                    imagedestroy($image);
                     $image = $rotatedImage;
                 }
 
@@ -473,131 +477,120 @@ class ImageUploader
             );
         }
 
-        try {
-            // تحويل Palette إلى TrueColor.
-            if (!imageistruecolor($image)) {
-                if (!imagepalettetotruecolor($image)) {
-                    throw new RuntimeException(
-                        'فشل تحويل الصورة إلى TrueColor.'
-                    );
-                }
+        // تحويل Palette إلى TrueColor.
+        if (!imageistruecolor($image)) {
+            if (!imagepalettetotruecolor($image)) {
+                throw new RuntimeException(
+                    'فشل تحويل الصورة إلى TrueColor.'
+                );
+            }
+        }
+
+        // المحافظة على الشفافية.
+        if (
+            $mimeType === 'image/png'
+            || $mimeType === 'image/webp'
+        ) {
+            imagealphablending($image, false);
+            imagesavealpha($image, true);
+        }
+
+        // تصغير الصورة عند تجاوز الحدود.
+        if (
+            $width > $this->maxWidth
+            || $height > $this->maxHeight
+        ) {
+            $ratio = min(
+                $this->maxWidth / $width,
+                $this->maxHeight / $height
+            );
+
+            $newWidth = max(
+                1,
+                (int)round($width * $ratio)
+            );
+
+            $newHeight = max(
+                1,
+                (int)round($height * $ratio)
+            );
+
+            $resizedImage = imagecreatetruecolor(
+                $newWidth,
+                $newHeight
+            );
+
+            if (!$resizedImage) {
+                throw new RuntimeException(
+                    'فشل تخصيص الذاكرة لتغيير أبعاد الصورة.'
+                );
             }
 
-            // المحافظة على الشفافية.
             if (
                 $mimeType === 'image/png'
                 || $mimeType === 'image/webp'
             ) {
-                imagealphablending($image, false);
-                imagesavealpha($image, true);
-            }
-
-            // تصغير الصورة عند تجاوز الحدود.
-            if (
-                $width > $this->maxWidth
-                || $height > $this->maxHeight
-            ) {
-                $ratio = min(
-                    $this->maxWidth / $width,
-                    $this->maxHeight / $height
-                );
-
-                $newWidth = max(
-                    1,
-                    (int)round($width * $ratio)
-                );
-
-                $newHeight = max(
-                    1,
-                    (int)round($height * $ratio)
-                );
-
-                $resizedImage = imagecreatetruecolor(
-                    $newWidth,
-                    $newHeight
-                );
-
-                if (!$resizedImage) {
-                    throw new RuntimeException(
-                        'فشل تخصيص الذاكرة لتغيير أبعاد الصورة.'
-                    );
-                }
-
-                if (
-                    $mimeType === 'image/png'
-                    || $mimeType === 'image/webp'
-                ) {
-                    imagealphablending(
-                        $resizedImage,
-                        false
-                    );
-
-                    imagesavealpha(
-                        $resizedImage,
-                        true
-                    );
-
-                    $transparent = imagecolorallocatealpha(
-                        $resizedImage,
-                        255,
-                        255,
-                        255,
-                        127
-                    );
-
-                    imagefilledrectangle(
-                        $resizedImage,
-                        0,
-                        0,
-                        $newWidth,
-                        $newHeight,
-                        $transparent
-                    );
-                }
-
-                $resampled = imagecopyresampled(
+                imagealphablending(
                     $resizedImage,
-                    $image,
-                    0,
-                    0,
+                    false
+                );
+
+                imagesavealpha(
+                    $resizedImage,
+                    true
+                );
+
+                $transparent = imagecolorallocatealpha(
+                    $resizedImage,
+                    255,
+                    255,
+                    255,
+                    127
+                );
+
+                imagefilledrectangle(
+                    $resizedImage,
                     0,
                     0,
                     $newWidth,
                     $newHeight,
-                    $width,
-                    $height
+                    $transparent
                 );
-
-                if (!$resampled) {
-                    imagedestroy($resizedImage);
-
-                    throw new RuntimeException(
-                        'فشل تغيير أبعاد الصورة.'
-                    );
-                }
-
-                imagedestroy($image);
-
-                $image = $resizedImage;
             }
 
-            // حفظ الصورة بصيغة WebP.
-            $saved = imagewebp(
+            $resampled = imagecopyresampled(
+                $resizedImage,
                 $image,
-                $destinationPath,
-                $this->webpQuality
+                0,
+                0,
+                0,
+                0,
+                $newWidth,
+                $newHeight,
+                $width,
+                $height
             );
 
-            if (!$saved) {
+            if (!$resampled) {
                 throw new RuntimeException(
-                    'فشل حفظ صورة WebP.'
+                    'فشل تغيير أبعاد الصورة.'
                 );
             }
 
-        } finally {
-            if ($image instanceof \GdImage) {
-                imagedestroy($image);
-            }
+            $image = $resizedImage;
+        }
+
+        // حفظ الصورة بصيغة WebP.
+        $saved = imagewebp(
+            $image,
+            $destinationPath,
+            $this->webpQuality
+        );
+
+        if (!$saved) {
+            throw new RuntimeException(
+                'فشل حفظ صورة WebP.'
+            );
         }
     }
 

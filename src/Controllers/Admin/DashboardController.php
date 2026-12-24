@@ -10,39 +10,12 @@ use PDO;
 
 class DashboardController {
 
-    private const SESSION_IDLE_TIMEOUT = 1800; // 30 دقيقة كحد أقصى للخمول (معيار BSI)
-
-    private function ensureSessionAndAuth(): void {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-        // 1. التحقق الأساسي من تسجيل الدخول والصلاحية
-        $isAdmin = !empty($_SESSION['is_logged_in']) && $_SESSION['is_logged_in'] === true &&
-                   in_array($_SESSION['role'] ?? '', ['admin', 'super_admin'], true);
-
-        if (!$isAdmin) {
-            $this->forceLogout('يرجى تسجيل الدخول للوصول إلى لوحة التحكم.');
-        }
-
-        // 2. التحقق من بصمة المتصفح لمنع اختطاف الجلسة (Session Hijacking)
-        $currentAgentHash = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? '');
-        if (!empty($_SESSION['user_agent_hash']) && !hash_equals($_SESSION['user_agent_hash'], $currentAgentHash)) {
-            $this->forceLogout('تم إنهاء الجلسة لأسباب أمنية، يرجى تسجيل الدخول مجدداً.');
-        }
-
-        // 3. التحقق من انتهاء مهلة الخمول (Idle Timeout)
-        if (isset($_SESSION['LAST_ACTIVITY']) && (time() - (int)$_SESSION['LAST_ACTIVITY'] > self::SESSION_IDLE_TIMEOUT)) {
-            $this->forceLogout('انتهت صلاحية الجلسة بسبب عدم النشاط، يرجى تسجيل الدخول مجدداً.');
-        }
-
-        $_SESSION['LAST_ACTIVITY'] = time();
-
-        // 4. ضمان وجود رمز CSRF نشط لعمليات لوحة التحكم
-        if (empty($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
-    }
+    use App\Core\AdminAuthMiddleware;
+    
+    private function ensureSessionAndAuth(): void
+{
+    AdminAuthMiddleware::handle();
+}
 
 private function forceLogout(string $reason): void
 {

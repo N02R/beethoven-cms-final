@@ -532,41 +532,40 @@ class SettingsController
         }
     }
 
-    /**
-     * التحقق من تاريخ بصيغة YYYY-MM-DD.
-     */
-    private function validateDate(string $date): string
-    {
-        if ($date === '') {
-            return '';
-        }
-
-        $parsed = \DateTimeImmutable::createFromFormat(
-            '!Y-m-d',
-            $date
-        );
-
-        $errors = \DateTimeImmutable::getLastErrors();
-
-        if (
-            $parsed === false
-            || (
-                $errors !== false
-                && (
-                    $errors['warning_count'] > 0
-                    || $errors['error_count'] > 0
-                )
-            )
-            || $parsed->format('Y-m-d') !== $date
-        ) {
-            throw new InvalidArgumentException(
-                'صيغة تاريخ الإعلان غير صحيحة.'
-            );
-        }
-
-        return $date;
+/**
+ * التحقق من تاريخ ووقت الإعلان بصيغة datetime-local.
+ */
+private function validateDate(string $date): string
+{
+    if ($date === '') {
+        return '';
     }
 
+    $parsed = \DateTimeImmutable::createFromFormat(
+        '!Y-m-d\TH:i',
+        $date
+    );
+
+    $errors = \DateTimeImmutable::getLastErrors();
+
+    if (
+        $parsed === false
+        || (
+            $errors !== false
+            && (
+                $errors['warning_count'] > 0
+                || $errors['error_count'] > 0
+            )
+        )
+        || $parsed->format('Y-m-d\TH:i') !== $date
+    ) {
+        throw new InvalidArgumentException(
+            'صيغة تاريخ الإعلان غير صحيحة.'
+        );
+    }
+
+    return $date;
+}
     /**
      * التحقق من رابط الإعلان.
      */

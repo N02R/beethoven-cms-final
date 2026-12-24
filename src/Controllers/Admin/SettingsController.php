@@ -15,6 +15,10 @@ use App\Services\Settings\HeaderSettingsService;
 use App\Services\Settings\HomeSettingsService;
 use App\Services\Settings\JobSettingsService;
 use App\Services\Settings\PageContentSettingsService;
+use InvalidArgumentException;
+use JsonException;
+use PDO;
+use RuntimeException;
 use Throwable;
 
 class SettingsController
@@ -27,19 +31,17 @@ class SettingsController
             header('Content-Type: application/json; charset=utf-8');
         }
 
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Method not allowed.',
-                'error' => 'Method not allowed.'
-            ], JSON_UNESCAPED_UNICODE);
-            exit;
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            $this->respond(405, false, 'Method not allowed.');
         }
 
-        // قراءة ترويسة CSRF بغض النظر عن حالة الأحرف (Nginx / Apache)
+        // التحقق من CSRF
         $headers = function_exists('getallheaders')
-            ? array_change_key_case(getallheaders(), CASE_LOWER)
+            ? getallheaders()
+            : [];
+
+        $headers = is_array($headers)
+            ? array_change_key_case($headers, CASE_LOWER)
             : [];
 
         $token = (string)(
@@ -50,79 +52,96 @@ class SettingsController
         );
 
         if (!Security::verifyCsrfToken($token)) {
-            http_response_code(403);
-
-            $msg = 'انتهت صلاحية جلسة الأمان (CSRF Token)، يرجى تحديث الصفحة.';
-
-            echo json_encode([
-                'success' => false,
-                'message' => $msg,
-                'error' => $msg
-            ], JSON_UNESCAPED_UNICODE);
-
-            exit;
+            $this->respond(
+                403,
+                false,
+                'انتهت صلاحية جلسة الأمان (CSRF Token)، يرجى تحديث الصفحة.'
+            );
         }
 
         try {
             $pdo = Database::getConnection();
         } catch (Throwable $e) {
-            error_log('Settings DB Connection Error: ' . $e->getMessage());
+            error_log(
+                'Settings DB Connection Error: ' . $e->getMessage()
+            );
 
-            http_response_code(500);
-
-            $msg = 'تعذر الاتصال بقاعدة البيانات.';
-
-            echo json_encode([
-                'success' => false,
-                'message' => $msg,
-                'error' => $msg
-            ], JSON_UNESCAPED_UNICODE);
-
-            exit;
+            $this->respond(
+                500,
+                false,
+                'تعذر الاتصال بقاعدة البيانات.'
+            );
         }
 
         $resolvedRoot = realpath(__DIR__ . '/../../../');
-        $rootPath = ($resolvedRoot !== false)
+
+        $rootPath = $resolvedRoot !== false
             ? $resolvedRoot
             : dirname(__DIR__, 3);
 
         $uploadDir = $rootPath . '/public/assets/uploads/';
 
-        if (!is_dir($uploadDir)) {
-            @mkdir($uploadDir, 0775, true);
+        try {
+            if (
+                !is_dir($uploadDir)
+                && !mkdir($uploadDir, 0775, true)
+                && !is_dir($uploadDir)
+            ) {
+                throw new RuntimeException(
+                    'Unable to create uploads directory.'
+                );
+            }
+
+            $imageUploader = new ImageUploader($uploadDir);
+        } catch (Throwable $e) {
+            error_log(
+                'Settings ImageUploader Initialization Error: '
+                . $e->getMessage()
+            );
+
+            $this->respond(
+                500,
+                false,
+                'تعذر تجهيز خدمة رفع الصور.'
+            );
         }
 
-        $imageUploader = new ImageUploader($uploadDir);
+        // الاحتفاظ باسم الصورة الجديدة لتنظيفها عند فشل الحفظ.
+        $newAdImageFilename = null;
+
+        // الصورة القديمة لا تحذف إلا بعد نجاح المعاملة.
         $oldAdImageToDelete = null;
-        
+
         try {
             $action = trim((string)($_POST['action'] ?? ''));
 
             if ($action === '') {
-                http_response_code(400);
-
-                echo json_encode([
-                    'success' => false,
-                    'message' => 'Missing action parameter.',
-                    'error' => 'Missing action parameter.'
-                ], JSON_UNESCAPED_UNICODE);
-
-                exit;
+                $this->respond(
+                    400,
+                    false,
+                    'Missing action parameter.'
+                );
             }
 
             $pdo->beginTransaction();
 
-            $stmt = $pdo->prepare("
-                INSERT INTO global_settings (setting_key, setting_value)
-                VALUES (:k, :v)
-                ON DUPLICATE KEY UPDATE setting_value = :v_update
-            ");
-
-            $currentSettingsStmt = $pdo->query(
-                "SELECT setting_key, setting_value FROM global_settings"
+            $stmt = $pdo->prepare(
+                'INSERT INTO global_settings
+                    (setting_key, setting_value)
+                 VALUES
+                    (:k, :v)
+                 ON DUPLICATE KEY UPDATE
+                    setting_value = :v_update'
             );
 
-            $currentSettings = $currentSettingsStmt->fetchAll(\PDO::FETCH_KEY_PAIR) ?: [];
+            $currentSettingsStmt = $pdo->query(
+                'SELECT setting_key, setting_value
+                 FROM global_settings'
+            );
+
+            $currentSettings = $currentSettingsStmt->fetchAll(
+                PDO::FETCH_KEY_PAIR
+            ) ?: [];
 
             // خريطة الخدمات (Service Registry)
             $services = [
@@ -140,7 +159,13 @@ class SettingsController
             $handled = false;
 
             foreach ($services as $service) {
-                if ($service->handleAction($action, $pdo, $currentSettings)) {
+                if (
+                    $service->handleAction(
+                        $action,
+                        $pdo,
+                        $currentSettings
+                    )
+                ) {
                     $handled = true;
                     break;
                 }
@@ -149,49 +174,55 @@ class SettingsController
             if ($handled) {
                 $pdo->commit();
 
-                echo json_encode([
-                    'success' => true,
-                    'message' => 'تم حفظ التغييرات وتحديث البيانات والصور بنجاح.'
-                ], JSON_UNESCAPED_UNICODE);
-
-                exit;
+                $this->respond(
+                    200,
+                    true,
+                    'تم حفظ التغييرات وتحديث البيانات والصور بنجاح.'
+                );
             }
 
-            // معالجة الإجراءات العامة (اللغات والإعلانات)
+            // معالجة الإجراءات العامة
             if ($action === 'update_languages') {
                 $rawLangs = $_POST['lang'] ?? [];
                 $cleanLangs = [];
 
-                if (is_array($rawLangs)) {
-                    foreach ($rawLangs as $item) {
-                        if (!is_array($item)) {
-                            continue;
-                        }
-
-                        $code = strtolower(
-                            (string)preg_replace(
-                                '/[^a-zA-Z_-]/',
-                                '',
-                                trim((string)($item['code'] ?? ''))
-                            )
-                        );
-
-                        $name = trim((string)($item['name'] ?? ''));
-
-                        if ($code !== '' && $name !== '') {
-                            $cleanLangs[] = [
-                                'code' => $code,
-                                'name' => $name,
-                                'active' => !empty($item['active'])
-                                    && (string)$item['active'] === '1'
-                            ];
-                        }
-                    }
+                if (!is_array($rawLangs)) {
+                    throw new InvalidArgumentException(
+                        'Invalid language data.'
+                    );
                 }
 
-                $jsonVal = (string)json_encode(
+                foreach ($rawLangs as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+
+                    $code = strtolower(
+                        trim((string)($item['code'] ?? ''))
+                    );
+
+                    $name = trim((string)($item['name'] ?? ''));
+
+                    if (
+                        !preg_match('/^[a-z]{2,5}$/', $code)
+                        || $name === ''
+                    ) {
+                        continue;
+                    }
+
+                    $cleanLangs[] = [
+                        'code' => $code,
+                        'name' => $name,
+                        'active' => (
+                            isset($item['active'])
+                            && (string)$item['active'] === '1'
+                        )
+                    ];
+                }
+
+                $jsonVal = json_encode(
                     $cleanLangs,
-                    JSON_UNESCAPED_UNICODE
+                    JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
                 );
 
                 $stmt->execute([
@@ -201,6 +232,7 @@ class SettingsController
                 ]);
 
             } elseif ($action === 'update_announcement') {
+
                 $requestedLang = strtolower(
                     trim((string)(
                         $_POST['announcement_lang']
@@ -215,92 +247,175 @@ class SettingsController
                     true
                 ) ? $requestedLang : 'de';
 
-                $rawAnnouncementSetting = $currentSettings['announcement'] ?? '';
+                // قراءة الإعلانات الحالية
+                $rawAnnouncementSetting =
+                    $currentSettings['announcement'] ?? '';
 
-                $announcements = is_string($rawAnnouncementSetting)
-                    ? json_decode($rawAnnouncementSetting, true)
-                    : [];
-
-                if (!is_array($announcements)) {
+                if ($rawAnnouncementSetting === '') {
                     $announcements = [];
+                } elseif (is_string($rawAnnouncementSetting)) {
+                    $announcements = json_decode(
+                        $rawAnnouncementSetting,
+                        true,
+                        512,
+                        JSON_THROW_ON_ERROR
+                    );
+
+                    if (!is_array($announcements)) {
+                        throw new RuntimeException(
+                            'Invalid announcement settings structure.'
+                        );
+                    }
+                } else {
+                    throw new RuntimeException(
+                        'Invalid announcement settings value.'
+                    );
                 }
 
-                // ترحيل البيانات القديمة غير المقسمة حسب اللغة إن وجدت
+                // ترحيل البيانات القديمة غير المقسمة حسب اللغة
                 if (
                     isset($announcements['status'])
                     && !isset($announcements['de'])
+                    && !isset($announcements['en'])
                     && !isset($announcements['ar'])
                 ) {
                     $legacyData = $announcements;
-                    $announcements = [$targetLang => $legacyData];
+                    $announcements = [
+                        $targetLang => $legacyData
+                    ];
                 }
 
+                // مسار الصورة القديمة من قاعدة البيانات فقط
                 $oldAdImage = (string)(
-    $announcements[$targetLang]['image_path']
-    ?? 'assets/img/default-ad.png'
-);
+                    $announcements[$targetLang]['image_path']
+                    ?? 'assets/img/default-ad.png'
+                );
 
-                if (
-                    isset($_FILES['ad_image'])
-                    && (int)($_FILES['ad_image']['error'] ?? UPLOAD_ERR_NO_FILE)
-                        === UPLOAD_ERR_OK
-                ) {
-                    if (str_starts_with($oldAdImage, 'assets/uploads/')) {
-    $oldAdImageToDelete = $oldAdImage;
-}
-                    $filename = $imageUploader->processAndUploadFile(
-                        (string)$_FILES['ad_image']['tmp_name']
+                $adImage = $oldAdImage;
+
+                // معالجة رفع الصورة الجديدة
+                if (isset($_FILES['ad_image'])) {
+                    if (!is_array($_FILES['ad_image'])) {
+                        throw new InvalidArgumentException(
+                            'Invalid uploaded file data.'
+                        );
+                    }
+
+                    $uploadError = (int)(
+                        $_FILES['ad_image']['error']
+                        ?? UPLOAD_ERR_NO_FILE
                     );
 
-                    $adImage = 'assets/uploads/' . $filename;
-                } else {
-                    $adImage = $oldAdImage;
+                    if ($uploadError !== UPLOAD_ERR_NO_FILE) {
+                        if ($uploadError !== UPLOAD_ERR_OK) {
+                            throw new InvalidArgumentException(
+                                'Image upload failed with error code: '
+                                . $uploadError
+                            );
+                        }
+
+                        $tmpName = (string)(
+                            $_FILES['ad_image']['tmp_name'] ?? ''
+                        );
+
+                        $newAdImageFilename =
+                            $imageUploader->processAndUploadFile(
+                                $tmpName
+                            );
+
+                        $adImage = 'assets/uploads/'
+                            . $newAdImageFilename;
+
+                        // تسجيل الصورة القديمة للحذف بعد نجاح الحفظ.
+                        if (
+                            str_starts_with(
+                                $oldAdImage,
+                                'assets/uploads/'
+                            )
+                            && $oldAdImage !== $adImage
+                        ) {
+                            $oldAdImageToDelete = $oldAdImage;
+                        }
+                    }
                 }
 
+                // حالة الإعلان
                 $status = in_array(
                     (string)($_POST['status'] ?? ''),
                     ['Draft', 'Published'],
                     true
-                ) ? (string)$_POST['status'] : 'Draft';
+                )
+                    ? (string)$_POST['status']
+                    : 'Draft';
 
+                // نوع الإعلان
                 $type = in_array(
                     (string)($_POST['type'] ?? ''),
                     ['text', 'image'],
                     true
-                ) ? (string)$_POST['type'] : 'text';
+                )
+                    ? (string)$_POST['type']
+                    : 'text';
 
+                // ألوان الإعلان
                 $bgColor = preg_match(
                     '/^#[0-9a-fA-F]{6}$/',
                     (string)($_POST['bg_color'] ?? '')
-                ) ? (string)$_POST['bg_color'] : '#f1f5f9';
+                )
+                    ? (string)$_POST['bg_color']
+                    : '#f1f5f9';
 
                 $txtColor = preg_match(
                     '/^#[0-9a-fA-F]{6}$/',
                     (string)($_POST['text_color'] ?? '')
-                ) ? (string)$_POST['text_color'] : '#1e293b';
+                )
+                    ? (string)$_POST['text_color']
+                    : '#1e293b';
 
+                // حجم الخط
                 $fontSize = max(
                     10,
                     min(48, (int)($_POST['font_size'] ?? 16))
                 );
 
-                $startDate = trim((string)($_POST['start_date'] ?? ''));
-                $endDate = trim((string)($_POST['end_date'] ?? ''));
+                // التحقق من التواريخ
+                $startDate = $this->validateDate(
+                    trim((string)($_POST['start_date'] ?? ''))
+                );
 
-                $rawLink = trim((string)($_POST['link'] ?? ''));
+                $endDate = $this->validateDate(
+                    trim((string)($_POST['end_date'] ?? ''))
+                );
 
-                $safeLink = (
-                    $rawLink !== ''
-                    && !preg_match('/^(javascript|data|vbscript):/i', $rawLink)
-                ) ? $rawLink : '';
+                if (
+                    $startDate !== ''
+                    && $endDate !== ''
+                    && $startDate > $endDate
+                ) {
+                    throw new InvalidArgumentException(
+                        'تاريخ نهاية الإعلان يجب ألا يسبق تاريخ بدايته.'
+                    );
+                }
 
+                // التحقق من رابط الإعلان
+                $rawLink = trim(
+                    (string)($_POST['link'] ?? '')
+                );
+
+                $safeLink = $this->validateAnnouncementLink(
+                    $rawLink
+                );
+
+                // بيانات الإعلان
                 $adData = [
                     'status' => $status,
                     'start_date' => $startDate,
                     'end_date' => $endDate,
                     'type' => $type,
                     'announcement_text' => trim(
-                        (string)($_POST['announcement_text'] ?? '')
+                        (string)(
+                            $_POST['announcement_text'] ?? ''
+                        )
                     ),
                     'bg_color' => $bgColor,
                     'text_color' => $txtColor,
@@ -319,14 +434,17 @@ class SettingsController
                         isset($announcements[$langKey])
                         && is_array($announcements[$langKey])
                     ) {
-                        $announcements[$langKey]['start_date'] = $startDate;
-                        $announcements[$langKey]['end_date'] = $endDate;
+                        $announcements[$langKey]['start_date'] =
+                            $startDate;
+
+                        $announcements[$langKey]['end_date'] =
+                            $endDate;
                     }
                 }
 
-                $jsonVal = (string)json_encode(
+                $jsonVal = json_encode(
                     $announcements,
-                    JSON_UNESCAPED_UNICODE
+                    JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
                 );
 
                 $stmt->execute([
@@ -336,51 +454,73 @@ class SettingsController
                 ]);
 
             } else {
-                $pdo->rollBack();
-
-                http_response_code(400);
-
-                $msg = 'الإجراء المطلوب غير معروف (Action: '
-                    . htmlspecialchars($action, ENT_QUOTES, 'UTF-8')
-                    . ')';
-
-                echo json_encode([
-                    'success' => false,
-                    'message' => $msg,
-                    'error' => $msg
-                ], JSON_UNESCAPED_UNICODE);
-
-                exit;
+                throw new InvalidArgumentException(
+                    'Unknown settings action.'
+                );
             }
 
+            // تثبيت التغييرات في قاعدة البيانات أولاً
             $pdo->commit();
-if ($oldAdImageToDelete !== null) {
-    $this->deleteOldImageFile(
-        $rootPath,
-        $oldAdImageToDelete
-    );
-}
-            echo json_encode([
-                'success' => true,
-                'message' => 'تم حفظ التغييرات وتحديث الصور بصيغة WebP بنجاح.'
-            ], JSON_UNESCAPED_UNICODE);
 
-            exit;
+            // حذف الصورة القديمة بعد نجاح الحفظ فقط
+            if ($oldAdImageToDelete !== null) {
+                $oldFilename = basename(
+                    $oldAdImageToDelete
+                );
+
+                if (
+                    $oldAdImageToDelete
+                    === 'assets/uploads/' . $oldFilename
+                ) {
+                    $imageUploader->deleteOldImage(
+                        $oldFilename
+                    );
+                }
+            }
+
+            $this->respond(
+                200,
+                true,
+                'تم حفظ التغييرات وتحديث الصور بصيغة WebP بنجاح.'
+            );
 
         } catch (Throwable $e) {
+
             if ($pdo->inTransaction()) {
-                $pdo->rollBack();
+                try {
+                    $pdo->rollBack();
+                } catch (Throwable $rollbackError) {
+                    error_log(
+                        'Settings Rollback Error: '
+                        . $rollbackError->getMessage()
+                    );
+                }
             }
 
-            error_log('Settings Save Error: ' . $e->getMessage());
+            // تنظيف الصورة الجديدة إذا فشلت عملية الحفظ
+            if (
+                $newAdImageFilename !== null
+                && $newAdImageFilename !== ''
+            ) {
+                $imageUploader->deleteOldImage(
+                    $newAdImageFilename
+                );
+            }
+
+            error_log(
+                'Settings Save Error: ' . $e->getMessage()
+            );
 
             http_response_code(500);
 
-            $isProd = (($_ENV['APP_ENV'] ?? 'production') === 'production');
+            $isProd = (
+                ($_ENV['APP_ENV'] ?? 'production')
+                === 'production'
+            );
 
             $msg = $isProd
                 ? 'حدث خطأ داخلي أثناء حفظ الإعدادات.'
-                : ('حدث خطأ في السيرفر: ' . $e->getMessage());
+                : $e->getMessage();
 
             echo json_encode([
                 'success' => false,
@@ -392,35 +532,109 @@ if ($oldAdImageToDelete !== null) {
         }
     }
 
-    private function deleteOldImageFile(
-        string $rootPath,
-        string $imagePath
-    ): void {
-        if (
-            $imagePath === ''
-            || !str_starts_with($imagePath, 'assets/uploads/')
-        ) {
-            return;
+    /**
+     * التحقق من تاريخ بصيغة YYYY-MM-DD.
+     */
+    private function validateDate(string $date): string
+    {
+        if ($date === '') {
+            return '';
         }
 
-        $uploadsBase = realpath(
-            $rootPath . '/public/assets/uploads'
+        $parsed = \DateTimeImmutable::createFromFormat(
+            '!Y-m-d',
+            $date
         );
 
-        $targetFile = realpath(
-            $rootPath . '/public/' . $imagePath
-        );
+        $errors = \DateTimeImmutable::getLastErrors();
 
         if (
-            $uploadsBase !== false
-            && $targetFile !== false
-            && str_starts_with(
-                $targetFile,
-                $uploadsBase . DIRECTORY_SEPARATOR
+            $parsed === false
+            || (
+                $errors !== false
+                && (
+                    $errors['warning_count'] > 0
+                    || $errors['error_count'] > 0
+                )
             )
-            && is_file($targetFile)
+            || $parsed->format('Y-m-d') !== $date
         ) {
-            @unlink($targetFile);
+            throw new InvalidArgumentException(
+                'صيغة تاريخ الإعلان غير صحيحة.'
+            );
         }
+
+        return $date;
+    }
+
+    /**
+     * التحقق من رابط الإعلان.
+     */
+    private function validateAnnouncementLink(
+        string $link
+    ): string {
+        if ($link === '') {
+            return '';
+        }
+
+        // منع محارف التحكم والروابط ذات البروتوكولات الخطرة
+        if (
+            preg_match('/[\x00-\x20\x7F]/', $link)
+            || str_contains($link, '\\')
+        ) {
+            throw new InvalidArgumentException(
+                'رابط الإعلان غير صالح.'
+            );
+        }
+
+        // السماح بروابط HTTP و HTTPS فقط عند استخدام بروتوكول
+        if (preg_match('/^[a-z][a-z0-9+.-]*:/i', $link)) {
+            $scheme = strtolower(
+                (string)parse_url($link, PHP_URL_SCHEME)
+            );
+
+            if (
+                !in_array($scheme, ['http', 'https'], true)
+                || !filter_var($link, FILTER_VALIDATE_URL)
+            ) {
+                throw new InvalidArgumentException(
+                    'يُسمح بروابط HTTP و HTTPS فقط.'
+                );
+            }
+
+            return $link;
+        }
+
+        // منع الروابط التي تبدأ بـ // أو تحتوي على صيغة غير آمنة
+        if (str_starts_with($link, '//')) {
+            throw new InvalidArgumentException(
+                'رابط الإعلان غير صالح.'
+            );
+        }
+
+        // السماح بالمسارات الداخلية والروابط النسبية
+        return $link;
+    }
+
+    /**
+     * إرسال استجابة JSON موحدة.
+     */
+    private function respond(
+        int $statusCode,
+        bool $success,
+        string $message
+    ): never {
+        http_response_code($statusCode);
+
+        echo json_encode(
+            [
+                'success' => $success,
+                'message' => $message,
+                'error' => $success ? null : $message
+            ],
+            JSON_UNESCAPED_UNICODE
+        );
+
+        exit;
     }
 }

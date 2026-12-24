@@ -594,44 +594,60 @@ class ImageUploader
         }
     }
 
-    /**
-     * تسجيل الصورة وبياناتها الوصفية في قاعدة البيانات.
-     */
-    private function saveToDatabase(
-        string $filename,
-        int $fileSize
-    ): void {
-        try {
-            $pdo = Database::getConnection();
+/**
+ * تسجيل الصورة وبياناتها الوصفية في قاعدة البيانات.
+ */
+private function saveToDatabase(
+    string $filename,
+    int $fileSize
+): void {
+    try {
+        $pdo = Database::getConnection();
 
-            $filePath = 'assets/uploads/' . $filename;
+        $filePath = 'assets/uploads/' . $filename;
 
-            $stmt = $pdo->prepare(
-                'INSERT INTO uploaded_images
-                    (filename, file_path, mime_type, file_size, uploaded_by, created_at)
-                 VALUES
-                    (:filename, :file_path, :mime_type, :file_size, NULL, NOW())'
-            );
+        // تحديد المدير الذي رفع الصورة بعد نجاح المصادقة.
+        $uploadedBy = null;
 
-            $stmt->execute([
-                'filename'  => $filename,
-                'file_path' => $filePath,
-                'mime_type' => 'image/webp',
-                'file_size' => $fileSize,
-            ]);
-
-        } catch (Throwable $e) {
-
-            error_log(
-                'Failed to save uploaded image record: '
-                . $e->getMessage()
-            );
-
-            throw new RuntimeException(
-                'تعذر تسجيل بيانات الصورة في قاعدة البيانات.',
-                0,
-                $e
-            );
+        if (
+            session_status() === PHP_SESSION_ACTIVE
+            && ($_SESSION['is_logged_in'] ?? false) === true
+            && isset($_SESSION['admin_id'])
+            && filter_var(
+                $_SESSION['admin_id'],
+                FILTER_VALIDATE_INT
+            ) !== false
+            && (int)$_SESSION['admin_id'] > 0
+        ) {
+            $uploadedBy = (int)$_SESSION['admin_id'];
         }
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO uploaded_images
+                (filename, file_path, mime_type, file_size, uploaded_by, created_at)
+             VALUES
+                (:filename, :file_path, :mime_type, :file_size, :uploaded_by, NOW())'
+        );
+
+        $stmt->execute([
+            'filename'    => $filename,
+            'file_path'   => $filePath,
+            'mime_type'   => 'image/webp',
+            'file_size'   => $fileSize,
+            'uploaded_by' => $uploadedBy,
+        ]);
+
+    } catch (Throwable $e) {
+        error_log(
+            'Failed to save uploaded image record: '
+            . $e->getMessage()
+        );
+
+        throw new RuntimeException(
+            'تعذر تسجيل بيانات الصورة في قاعدة البيانات.',
+            0,
+            $e
+        );
     }
+}
 }

@@ -236,9 +236,9 @@ class SettingsController
                 }
 
                 $oldAdImage = (string)(
-                    $announcements[$targetLang]['image_path']
-                    ?? ($_POST['old_ad_image'] ?? 'assets/img/default-ad.png')
-                );
+    $announcements[$targetLang]['image_path']
+    ?? 'assets/img/default-ad.png'
+);
 
                 if (
                     isset($_FILES['ad_image'])

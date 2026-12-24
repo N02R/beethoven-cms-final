@@ -93,7 +93,8 @@ class SettingsController
         }
 
         $imageUploader = new ImageUploader($uploadDir);
-
+        $oldAdImageToDelete = null;
+        
         try {
             $action = trim((string)($_POST['action'] ?? ''));
 
@@ -245,9 +246,8 @@ class SettingsController
                         === UPLOAD_ERR_OK
                 ) {
                     if (str_starts_with($oldAdImage, 'assets/uploads/')) {
-                        $this->deleteOldImageFile($rootPath, $oldAdImage);
-                    }
-
+    $oldAdImageToDelete = $oldAdImage;
+}
                     $filename = $imageUploader->processAndUploadFile(
                         (string)$_FILES['ad_image']['tmp_name']
                     );
@@ -354,7 +354,12 @@ class SettingsController
             }
 
             $pdo->commit();
-
+if ($oldAdImageToDelete !== null) {
+    $this->deleteOldImageFile(
+        $rootPath,
+        $oldAdImageToDelete
+    );
+}
             echo json_encode([
                 'success' => true,
                 'message' => 'تم حفظ التغييرات وتحديث الصور بصيغة WebP بنجاح.'
